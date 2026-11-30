@@ -59,6 +59,10 @@ and lists them in a resizable window.
 - pacman — Arch Linux, Artix, EndeavourOS, Manjaro and friends.
 - `bash`, `coreutils`/`util-linux` (`timeout`, `setsid`) and `kpackagetool6`
   (from `kpackage`).
+- `gettext` (`msgfmt`, `msgattrib`) when installing or bundling from a checkout:
+  `./install.sh` rebuilds and checks the translation catalogs first, and stops
+  if one has an untranslated or fuzzy message, so neither an installed copy nor
+  a `.plasmoid` can carry a `.mo` older than `translate/<lang>.po`.
 - For the in-window install mode: `polkit` (`pkexec`) and a running polkit
   authentication agent, which every Plasma desktop already starts
   (`polkit-kde-agent`).

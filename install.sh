@@ -9,8 +9,13 @@
 # A widget is metadata.json, contents/, README.md and LICENSE. Both installing
 # and bundling take exactly those, and the screenshots, their harness and this
 # script stay in the repository.
+#
+# Both paths rebuild the translation catalogs first (translate/build.sh), which
+# fails on untranslated or fuzzy messages, so an installed copy or a .plasmoid
+# never carries a .mo older than translate/<lang>.po.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ID="io.github.pacman.updates"
@@ -20,10 +25,17 @@ version() {
         head -n 1
 }
 
+build_catalogs() {
+    # Rebuild and check before anything is copied: a stale catalog would quietly
+    # fall back to English for the strings it lacks.
+    "$ROOT/translate/build.sh" >&2
+}
+
 # Install from a staging copy, so nothing else in the checkout travels into the
 # installed widget or the bundle.
 stage() {
     local stage
+    build_catalogs || return 1
     stage="$(mktemp -d)"
     cp -a "$ROOT/metadata.json" "$ROOT/contents" "$ROOT/README.md" "$ROOT/LICENSE" "$stage/"
     chmod +x "$stage"/contents/bin/*
@@ -39,7 +51,7 @@ bundle() {
         exit 2
     fi
 
-    stage="$(stage)"
+    stage="$(stage)" || exit 1
     out="$outdir/$PLUGIN_ID-$(version).plasmoid"
     rm -f "$out"
 
@@ -65,7 +77,7 @@ fi
 
 case "${1:-}" in
     "")
-        STAGE="$(stage)"
+        STAGE="$(stage)" || exit 1
         trap 'rm -rf "$STAGE"' EXIT
 
         # Remove first: upgrading leaves files behind that the widget no longer
