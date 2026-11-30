@@ -80,16 +80,19 @@ cd pacman-updates
 This repository is itself the KPackage (`metadata.json` sits at the root), so a
 clone can be installed directly; no build step is involved.
 
-For a system-wide installation there is also a normal Artix/Arch package:
+For one file to hand around or install on another machine, write a `.plasmoid`
+archive — the same files as one zip:
 
 ```sh
-makepkg -f
-sudo pacman -U plasma6-applets-pacman-updates-*.pkg.tar.zst
+./install.sh --bundle ~/Downloads   # io.github.pacman.updates-1.2.0.plasmoid
+kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.0.plasmoid
 ```
 
-The package installs the applet under `/usr/share/plasma/plasmoids/`. A copy in
-`~/.local/share/plasma/plasmoids/` from `./install.sh` takes precedence over it, so
-remove that one (`./install.sh --remove`) when switching between the two.
+That file is the whole widget: there is no package, no build step and no root
+involved, and installing the directory or the archive leaves the same thing under
+`~/.local/share/plasma/plasmoids/`. `--bundle` takes the directory to write into
+(the current one by default) and names the file after `KPlugin.Version` in
+`metadata.json`.
 
 Then right-click the panel → *Enter Edit Mode* → *Add Widgets* → search for
 **Pacman Updates**.
@@ -277,8 +280,7 @@ box keeps what pkexec printed.
 
 ```
 metadata.json                     KPackage/applet metadata
-install.sh                        install / upgrade / remove for the current user
-PKGBUILD                          Artix/Arch package recipe (makepkg)
+install.sh                        install / upgrade / remove, and `--bundle` for a .plasmoid file
 CHANGELOG.md                      release notes and the version history
 contents/config/config.qml        settings page registration
 contents/config/main.xml          settings schema (placement, interval, AUR watch list)
@@ -296,8 +298,9 @@ screenshots/placements.png        the icon on the panel and in the tray (README 
 screenshots/render-window.sh      re-renders updates-window.png offscreen
 ```
 
-`install.sh` packages only `metadata.json`, `contents/`, `README.md` and
-`LICENSE`; the screenshots and their harness stay in the repository.
+`install.sh` takes only `metadata.json`, `contents/`, `README.md` and
+`LICENSE`, whether it installs them or bundles them into a `.plasmoid`; the
+screenshots and their harness stay in the repository.
 
 ### Regenerating the window screenshot
 
@@ -318,15 +321,16 @@ a desktop is in the picture.
 ## Versioning
 
 Versions are `MAJOR.MINOR.PATCH` ([Semantic Versioning](https://semver.org/)) and are
-tagged in git as `vX.Y.Z`. The number is kept in three places, which must agree with
+tagged in git as `vX.Y.Z`. The number is kept in two places, which must agree with
 the newest entry in [CHANGELOG.md](CHANGELOG.md):
 
 - `metadata.json` — `KPlugin.Version`, what Plasma shows in the applet's *About*
-- `PKGBUILD` — `pkgver` and `pkgrel`
+  and what `./install.sh --bundle` names the file after
 - the version badge and *About* section of this README
 
 A release is: bump those, add a CHANGELOG entry, commit, `git tag -a vX.Y.Z`, then
-publish the tag as a GitHub release (the built `.pkg.tar.zst` can be attached to it).
+publish the tag as a GitHub release (the `.plasmoid` from `./install.sh --bundle`
+can be attached to it).
 The panel icon's code and the helper scripts are one unit — the applet and its
 helpers always ship together, so there is nothing to version separately.
 

@@ -2,8 +2,8 @@
 
 All notable changes to Pacman Updates are listed here. The project follows
 [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`, tagged `vX.Y.Z`.
-The number lives in `metadata.json` (`KPlugin.Version`) and in `PKGBUILD`
-(`pkgver`) and must match the newest entry below.
+The number lives in `metadata.json` (`KPlugin.Version`) and in the README and must
+match the newest entry below.
 
 ## [1.2.0] - 2026-11-30
 

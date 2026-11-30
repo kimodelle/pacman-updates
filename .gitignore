@@ -2,12 +2,8 @@
 *.qmlc
 *.jsc
 
-# makepkg output
-pkg/
-src/
-*.pkg.tar.zst
-*.pkg.tar.xz
-*.pkg.tar.gz
+# Bundles written by ./install.sh --bundle
+*.plasmoid
 
 # Editor and desktop noise
 *.swp
