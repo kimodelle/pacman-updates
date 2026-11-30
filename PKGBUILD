@@ -1,7 +1,7 @@
 # Maintainer: jBot
 
 pkgname=plasma6-applets-pacman-updates
-pkgver=1.1.1
+pkgver=1.2.0
 pkgrel=1
 pkgdesc='Plasma 6 applet that lists pending pacman updates and installs them'
 arch=('any')

@@ -3,7 +3,7 @@
 A Plasma 6 widget that keeps an eye on pacman and tells you when updates are waiting.
 
 ![Plasma 6](https://img.shields.io/badge/Plasma-6-blue)
-![Version](https://img.shields.io/badge/version-1.1.1-blue)
+![Version](https://img.shields.io/badge/version-1.2.0-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)
 
 ![The update window listing pending package updates](screenshots/updates-window.png)
@@ -17,7 +17,7 @@ EndeavourOS, Manjaro etc. It checks for pending upgrades as your normal user
 and lists them in a resizable window.
 
 - **Developer and maintainer:** jBot
-- **Version:** 1.1.1, tagged `v1.1.1`; see [CHANGELOG.md](CHANGELOG.md) and
+- **Version:** 1.2.0, tagged `v1.2.0`; see [CHANGELOG.md](CHANGELOG.md) and
   [Versioning](#versioning)
 - **License:** [GPL-3.0-or-later](LICENSE)
 - **Screenshots:** in [`screenshots/`](screenshots), drawn by the harness described

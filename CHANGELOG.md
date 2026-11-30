@@ -5,6 +5,38 @@ All notable changes to Pacman Updates are listed here. The project follows
 The number lives in `metadata.json` (`KPlugin.Version`) and in `PKGBUILD`
 (`pkgver`) and must match the newest entry below.
 
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- The AUR watch list is a setting instead of a fixed package name: *AUR packages
+  to watch* (`brave-bin` by default, space-separated). A full check asks the AUR
+  for those names, an installed one the AUR is ahead on is listed with an **AUR**
+  tag, and names that are not installed are skipped. The list is kept in the
+  shared preference file like the placement and the interval, so the panel and
+  tray copies agree, and an empty list leaves only the packages of Brave from the
+  AUR.
+- [Brave from the AUR](https://github.com/kimodelle/brave-aur-installer) is part
+  of the check. Its three Brave channels and the names it saved in
+  `~/.config/brave-aur-installer/packages.json` are watched without typing them
+  in, and the app never has to run: the check reads that file itself (a missing
+  file simply adds nothing).
+- The updates window has an **Update AUR packages** button for those packages,
+  shown while an AUR package has an update and that app is installed; it opens
+  it, since it is what builds and installs them. The check for it is one
+  `command -v` when the window opens.
+- `PACMAN_UPDATES_AUR_URL` points the AUR request at another endpoint, so a
+  `file://` JSON fixture can stand in for the AUR and bring the AUR button up on
+  demand; the README has the recipe under *Development*.
+
+### Fixed
+
+- The AUR reply parser dropped the last package of every response, because the
+  reply has no trailing newline, so one watched package was never checked.
+- AUR package names are URL-encoded in the request, so a name containing `+` or
+  `@` reaches the AUR intact, and names that are not valid package names are
+  skipped instead of being sent.
+
 ## [1.1.1] - 2026-11-30
 
 ### Fixed
