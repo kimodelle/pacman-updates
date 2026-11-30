@@ -13,8 +13,8 @@ A Plasma 6 widget that keeps an eye on pacman and tells you when updates are wai
 ## About
 
 Pacman Updates is a Plasma 6 applet for pacman-based distributions — Arch, Artix,
-EndeavourOS, Manjaro and friends. It checks for pending upgrades as your normal user
-and lists them in a resizable window. Both halves are deliberately boring: checking never needs root, and installing never happens without a click.
+EndeavourOS, Manjaro etc. It checks for pending upgrades as your normal user
+and lists them in a resizable window.
 
 - **Developer and maintainer:** jBot
 - **Version:** 1.0.0, tagged `v1.0.0`; see [CHANGELOG.md](CHANGELOG.md) and
