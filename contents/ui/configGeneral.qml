@@ -113,7 +113,7 @@ KCM.SimpleKCM {
             id: aurHelp
             Layout.fillWidth: true
             Layout.maximumWidth: page.width - x - page.paragraphGutter
-            text: i18n("Space-separated package names. A full check asks the AUR for their current versions; an installed one with a newer version is listed with an AUR tag. Nothing is added to pacman.conf and no helper is installed. Names that are not installed are ignored; leave the list empty to skip the AUR.")
+            text: i18n("Space-separated package names. A full check asks the AUR for their current versions; an installed one with a newer version is listed with an AUR tag. Nothing is added to pacman.conf and no helper is installed. Names that are not installed are ignored; leave the list empty to watch only the packages of Brave from the AUR.\nThose are watched as well without being listed here: the update check reads the package list of Brave from the AUR (~/.config/brave-aur-installer/packages.json) without starting it, and the updates window offers a button that opens it for them.")
             font: Kirigami.Theme.smallFont
             opacity: 0.7
             wrapMode: Text.WordWrap

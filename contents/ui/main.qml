@@ -106,6 +106,11 @@ PlasmoidItem {
     readonly property string terminalInstallCommand: "bash " + root.shellQuote(root.binDir + "install-updates")
     readonly property string embeddedInstallCommand: "bash " + root.shellQuote(root.binDir + "upgrade-system")
     readonly property string notifyCommand: "bash " + root.shellQuote(root.binDir + "notify-updates")
+    // The AUR entries are packages "Brave from the AUR" builds: the check reads
+    // its list from ~/.config, and this helper opens its window from the updates
+    // window when one of them has an update.
+    readonly property string aurInstallerCommand: "bash " + root.shellQuote(root.binDir + "open-aur-installer")
+    property bool aurInstallerAvailable: false
 
     preferredRepresentation: compactRepresentation
 
@@ -329,11 +334,22 @@ PlasmoidItem {
         root.expanded = false;
         updateWindow.visible = true;
         updateWindow.requestActivate();
+        // The AUR button is only offered while that app is installed, so ask
+        // once per opening rather than at start-up.
+        root.checkAurInstaller();
         const stale = root.lastChecked === null
             || (Date.now() - root.lastChecked.getTime()) > 60000;
         if (!root.checking && stale) {
             root.checkForUpdates();
         }
+    }
+
+    function checkAurInstaller() {
+        installerProbe.connectSource(root.aurInstallerCommand + " --available");
+    }
+
+    function launchAurInstaller() {
+        installerLauncher.connectSource(root.aurInstallerCommand);
     }
 
     function requestInstall() {
@@ -676,6 +692,7 @@ PlasmoidItem {
         checkFailed: root.checkFailed
         errorText: root.checkError
         lastChecked: root.lastChecked
+        aurInstallerAvailable: root.aurInstallerAvailable
         statusMessage: root.installMessage
         installing: root.installing
         consoleText: root.installOutput
@@ -689,6 +706,7 @@ PlasmoidItem {
         onInstallConfirmed: root.startEmbeddedInstall()
         onInstallInTerminal: root.startTerminalInstall()
         onInstallCancelled: root.confirmInstall = false
+        onAurInstallerRequested: root.launchAurInstaller()
         onVisibleChanged: {
             if (!visible) {
                 root.confirmInstall = false;
@@ -756,6 +774,28 @@ PlasmoidItem {
         engine: "executable"
         onNewData: (sourceName, data) => {
             prefWriter.disconnectSource(sourceName);
+        }
+    }
+
+    Plasma5Support.DataSource {
+        id: installerProbe
+        engine: "executable"
+        onNewData: (sourceName, data) => {
+            installerProbe.disconnectSource(sourceName);
+            root.aurInstallerAvailable = root.exitCodeOf(data) === 0;
+        }
+    }
+
+    Plasma5Support.DataSource {
+        id: installerLauncher
+        engine: "executable"
+        onNewData: (sourceName, data) => {
+            installerLauncher.disconnectSource(sourceName);
+            // The helper returns as soon as the window is started, so a zero
+            // exit means it opened, not that anything was installed.
+            root.installMessage = root.exitCodeOf(data) === 0
+                ? i18n("Brave from the AUR is open: build the AUR updates there.")
+                : i18n("Could not open Brave from the AUR.");
         }
     }
 

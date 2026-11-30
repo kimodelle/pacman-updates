@@ -20,7 +20,7 @@ fi
 
 case "${1:-}" in
     "")
-        chmod +x "$ROOT/contents/bin/check-updates" "$ROOT/contents/bin/install-updates" "$ROOT/contents/bin/upgrade-system" "$ROOT/contents/bin/notify-updates" "$ROOT/contents/bin/tray-mode"
+        chmod +x "$ROOT/contents/bin/check-updates" "$ROOT/contents/bin/install-updates" "$ROOT/contents/bin/upgrade-system" "$ROOT/contents/bin/notify-updates" "$ROOT/contents/bin/tray-mode" "$ROOT/contents/bin/open-aur-installer"
 
         # Install from a staging copy so nothing else in the checkout travels
         # into the package.

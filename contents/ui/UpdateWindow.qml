@@ -19,6 +19,8 @@ Window {
     property int repoCount: 0
     // Watched AUR packages: shown, but built outside pacman.
     property int aurCount: 0
+    // Whether the app that builds those AUR packages is installed here.
+    property bool aurInstallerAvailable: false
     property bool checking: false
     property bool checkFailed: false
     property string errorText: ""
@@ -35,6 +37,7 @@ Window {
     signal installConfirmed()
     signal installInTerminal()
     signal installCancelled()
+    signal aurInstallerRequested()
 
     title: i18n("Package Updates")
     color: Kirigami.Theme.backgroundColor
@@ -163,14 +166,40 @@ Window {
         }
 
         // The list can mix both: pacman's packages and watched AUR packages,
-        // which the button below cannot upgrade.
-        PlasmaComponents3.Label {
+        // which the button below cannot upgrade. Those are built by "Brave from
+        // the AUR", so a button opens that window when it is installed.
+        ColumnLayout {
             Layout.fillWidth: true
             visible: win.aurCount > 0
-            text: i18n("AUR packages are built from source: \"Install updates\" upgrades only pacman's packages.")
-            font: Kirigami.Theme.smallFont
-            opacity: 0.7
-            wrapMode: Text.WordWrap
+            spacing: Kirigami.Units.smallSpacing
+
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                text: i18n("AUR packages are built from source: \"Install updates\" upgrades only pacman's packages.")
+                font: Kirigami.Theme.smallFont
+                opacity: 0.7
+                wrapMode: Text.WordWrap
+            }
+
+            // The button keeps the sentence above at full width, so a narrow
+            // window wraps it in three lines instead of eight.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Item { Layout.fillWidth: true }
+
+                PlasmaComponents3.Button {
+                    visible: win.aurInstallerAvailable
+                    text: i18n("Update AUR packages")
+                    icon.name: "system-software-install"
+                    onClicked: win.aurInstallerRequested()
+
+                    PlasmaComponents3.ToolTip {
+                        text: i18n("Open Brave from the AUR, which builds and installs them")
+                    }
+                }
+            }
         }
 
         // pacman's output for the in-window install mode: hidden until there is

@@ -46,6 +46,11 @@ and lists them in a resizable window.
   installed packages on the AUR watch list (the setting defaults to `brave-bin`) are
   looked up through the AUR's web interface and listed with an **AUR** tag when the
   AUR is ahead; *Install updates* still runs only pacman, so it leaves them alone.
+  The packages built by
+  [Brave from the AUR](https://github.com/kimodelle/brave-aur-installer) are on that
+  list without being typed in: the check reads the list that app keeps in
+  `~/.config/brave-aur-installer/packages.json`, so the app never has to run, and the
+  window offers a button that opens it for them.
 - **Optionally lives in the notification area** (the system tray) instead of the panel.
 
 ## Requirements
@@ -113,7 +118,9 @@ plasmashell --replace &
 - Left-click to open the updates window. It lists every pending package with its
   installed and available version, and shows the time of the last check. A package
   that comes from the AUR is marked **AUR** and a line under the list says that the
-  install button does not upgrade it.
+  install button does not upgrade it. That line carries an **Update AUR packages**
+  button when Brave from the AUR is installed: it opens that app, which is what
+  builds and installs the AUR packages this window only reports.
 - **Install updates** runs `pacman -Syu`. By default it opens your terminal and
   uses `sudo` there; with the in-window mode it runs in the window, shows pacman's
   output below the package list and asks for the password through the desktop's
@@ -135,8 +142,16 @@ Right-click the icon → *Configure Pacman Updates…* → **General**:
   means more mirror traffic.
 - **AUR packages to watch:** space-separated package names, `brave-bin` by default. A
   full check asks the AUR for their current versions; names that are not installed are
-  skipped, and an empty list turns the AUR check off. The list is kept in the shared
-  file like the other choices, so the panel and tray copies agree.
+  skipped, and an empty list leaves only the packages of Brave from the AUR. The list
+  is kept in the shared file like the other choices, so the panel and tray copies
+  agree.
+  - **Brave from the AUR** (the `brave-aur-installer` app) builds AUR packages of its
+    own and keeps the ones added by name in
+    `~/.config/brave-aur-installer/packages.json`. The check reads that file itself
+    (its three Brave channels plus the saved names), so those packages are watched
+    without being listed in this setting and without the app running. Installed ones
+    with a newer version appear with the **AUR** tag, and the window's **Update AUR
+    packages** button opens that app to build them.
 - **Placement: Use the notification area instead of the panel** — the panel icon is
   hidden and the widget lives in the system tray (it is listed under
   *System Services* when configuring the notification area). The tray icon turns red
@@ -178,15 +193,19 @@ Right-click the icon → *Configure Pacman Updates…* → **General**:
    output are understood.
 5. A full check also asks the AUR's RPC interface
    (`https://aur.archlinux.org/rpc/v5/info`) about the installed packages of the watch
-   list, since pacman never sees an AUR update. One HTTPS request per check covers the
-   whole list; every entry the AUR has a newer version of gets a `##PUPD-AUR` line. No
-   repository is added to `pacman.conf`, no helper is installed and nothing is
-   downloaded: `curl` comes with pacman, and `vercmp` (also from pacman) compares the
-   versions. Offline, or with the AUR down, the request simply fails and only the AUR
-   lines are missing.
+   list, since pacman never sees an AUR update. The watch list is `--aur` plus what
+   Brave from the AUR builds: its three channels and the names in
+   `~/.config/brave-aur-installer/packages.json`, read from that file so the app never
+   has to start (nothing happens when it is not installed). One HTTPS request per
+   check covers the whole list; every entry the AUR has a newer version of gets a
+   `##PUPD-AUR` line. No repository is added to `pacman.conf`, no helper is installed
+   and nothing is downloaded: `curl` comes with pacman, and `vercmp` (also from
+   pacman) compares the versions. Offline, or with the AUR down, the request simply
+   fails and only the AUR lines are missing.
 
    `check-updates --aur "brave-bin yay-bin"` runs the same check by hand; without
-   `--aur` the helper watches `brave-bin`, and an empty list skips the AUR entirely.
+   `--aur` the helper watches `brave-bin`. An empty list leaves the installer's
+   packages, and with neither there is no AUR request at all.
 
 `##PUPD-END` closes the list with the number of package lines printed above it,
 `##PUPD-PKG` and `##PUPD-AUR` together, so it is the same total the window shows.
@@ -265,6 +284,7 @@ contents/bin/check-updates        update check (line protocol, watched AUR packa
 contents/bin/install-updates      terminal launcher for sudo pacman -Syu
 contents/bin/upgrade-system       in-window upgrade via pkexec (polkit password dialog)
 contents/bin/notify-updates       one desktop notification (notify-send/gdbus/busctl/kdialog)
+contents/bin/open-aur-installer   opens Brave from the AUR for the AUR packages it builds
 contents/bin/tray-mode            shared placement, interval, install, mute and AUR-list preferences
 screenshots/updates-window.png    the update window (README image)
 screenshots/placements.png        the icon on the panel and in the tray (README image)
@@ -330,7 +350,14 @@ helpers always ship together, so there is nothing to version separately.
 - **A watched AUR package is not listed.** Only names on the watch list that are
   actually installed are checked, and only a version the AUR reports as newer is
   shown: run `bash contents/bin/check-updates --aur "your-package"` and look for a
-  `##PUPD-AUR` line.
+  `##PUPD-AUR` line. The packages of Brave from the AUR are on the list already; if
+  one of them is missing, check that the app saved it:
+  `cat ~/.config/brave-aur-installer/packages.json`.
+- **No "Update AUR packages" button.** It appears only while an AUR package has an
+  update and Brave from the AUR is installed: `bash contents/bin/open-aur-installer
+  --available` exits 0 when it can find `brave-aur-installer` in the `PATH` that
+  plasmashell runs with. Without the app the window still lists the AUR packages, but
+  only that app can build them.
 - **The check reports a timeout.** The first sync downloads databases; on a slow
   mirror raise `PACMAN_UPDATES_SYNC_TIMEOUT` (seconds) in plasmashell's environment.
 

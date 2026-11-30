@@ -92,21 +92,23 @@ fi
 
     Component.onCompleted: {
         win.updates = [
-            { name: "firefox", oldVersion: "134.0.1-1", newVersion: "134.0.2-1" },
-            { name: "glibc", oldVersion: "2.40+r16+g4b4d0f4-1", newVersion: "2.40+r18+gb5f5f9e-1" },
-            { name: "linux", oldVersion: "6.12.4.arch1-1", newVersion: "6.12.5.arch1-1" },
-            { name: "mesa", oldVersion: "1:24.3.1-1", newVersion: "1:24.3.2-1" },
-            { name: "pacman", oldVersion: "7.0.0-2", newVersion: "7.0.0-3" },
-            { name: "python", oldVersion: "3.13.0-1", newVersion: "3.13.1-1" },
-            { name: "qt6-base", oldVersion: "6.8.0-2", newVersion: "6.8.1-1" },
-            { name: "systemd", oldVersion: "257-1", newVersion: "257.1-1" },
-            { name: "vim", oldVersion: "9.1.0900-1", newVersion: "9.1.0930-1" }
+            { name: "firefox", oldVersion: "134.0.1-1", newVersion: "134.0.2-1", source: "repo" },
+            { name: "glibc", oldVersion: "2.40+r16+g4b4d0f4-1", newVersion: "2.40+r18+gb5f5f9e-1", source: "repo" },
+            { name: "linux", oldVersion: "6.12.4.arch1-1", newVersion: "6.12.5.arch1-1", source: "repo" },
+            { name: "mesa", oldVersion: "1:24.3.1-1", newVersion: "1:24.3.2-1", source: "repo" },
+            { name: "pacman", oldVersion: "7.0.0-2", newVersion: "7.0.0-3", source: "repo" },
+            { name: "python", oldVersion: "3.13.0-1", newVersion: "3.13.1-1", source: "repo" },
+            { name: "qt6-base", oldVersion: "6.8.0-2", newVersion: "6.8.1-1", source: "repo" },
+            { name: "vim", oldVersion: "9.1.0900-1", newVersion: "9.1.0930-1", source: "repo" },
+            { name: "brave-bin", oldVersion: "1:1.100.59-1", newVersion: "1:1.101.2-1", source: "aur" }
         ];
         // The window is handed its model directly here, so the counts its
-        // footer and AUR note read have to be set as well: one per pacman
-        // package above, none from the AUR in this picture.
-        win.repoCount = 9;
-        win.aurCount = 0;
+        // footer and AUR note read have to be set as well: eight pacman
+        // packages and one from the AUR, which brings the button that opens
+        // Brave from the AUR.
+        win.repoCount = 8;
+        win.aurCount = 1;
+        win.aurInstallerAvailable = true;
         win.lastChecked = new Date(2026, 10, 29, 16, 45, 0);
         win.visible = true;
     }

@@ -17,6 +17,11 @@
 # no AUR helper is involved. --aur names the packages to watch (space-separated,
 # default brave-bin); names that are not installed are skipped.
 #
+# The watch list also covers what "Brave from the AUR" (brave-aur-installer)
+# builds and installs: its three Brave channels plus the names saved in
+# ~/.config/brave-aur-installer/packages.json. That file is read directly, so
+# the app itself never has to run for the AUR check.
+#
 # Checking does not need root: pacman downloads fresh sync databases into a
 # temporary dbpath while the system's installed package database is linked in
 # read-only, so nothing outside the temporary directory is touched.
@@ -31,6 +36,8 @@ readonly SYNC_TIMEOUT=${PACMAN_UPDATES_SYNC_TIMEOUT:-120}
 readonly QUERY_TIMEOUT=30
 readonly AUR_TIMEOUT=15
 readonly AUR_RPC_URL=https://aur.archlinux.org/rpc/v5/info
+# The list kept by brave-aur-installer; it is written as {"custom": [<names>]}.
+readonly INSTALLER_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/brave-aur-installer/packages.json
 
 usage() {
     printf 'usage: %s [--local] [--aur "package ..."]\n' "${0##*/}" >&2
@@ -127,15 +134,46 @@ parse_upgrade() {
     printf '##PUPD-PKG\t%s\t%s\t%s\n' "$name" "$installed" "$available"
 }
 
+# AUR package names use letters, digits and @ . _ + - only. Anything else in a
+# watch list (a stray quote, an option, an empty word) is dropped instead of
+# being sent to the AUR.
+valid_aur_name() {
+    case "$1" in
+    '' | -* | *[!a-zA-Z0-9@._+-]*) return 1 ;;
+    *) return 0 ;;
+    esac
+}
+
+# The AUR packages "Brave from the AUR" builds: its three built-in Brave
+# channels plus the names added by hand, which it saves next to its window as
+# {"custom": [<names>]}. A missing file (app not installed) adds nothing.
+installer_aur_packages() {
+    printf '%s\n' brave-bin brave-beta-bin brave-nightly-bin
+    [ -r "$INSTALLER_CONFIG" ] || return 0
+    tr -d '\r\n' <"$INSTALLER_CONFIG" \
+        | sed -n 's/.*"custom"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' \
+        | tr ',' '\n' \
+        | sed -n 's/^[[:space:]]*"\([^"]*\)"[[:space:]]*$/\1/p'
+}
+
+# The full watch list: --aur plus the installer's names, de-duplicated.
+watched_aur_packages() {
+    while IFS= read -r name; do
+        if valid_aur_name "$name"; then
+            printf '%s\n' "$name"
+        fi
+    done <<<"$(printf '%s\n' $AUR_PACKAGES; installer_aur_packages)" | sort -u
+}
+
 # Prints the watched packages that are installed here, one per line. A name
 # that is not installed is skipped: there is nothing to compare it with.
 installed_aur_packages() {
     local name
-    for name in $AUR_PACKAGES; do
+    while IFS= read -r name; do
         if pacman -Q "$name" >/dev/null 2>&1; then
             printf '%s\n' "$name"
         fi
-    done | sort -u
+    done <<<"$(watched_aur_packages)"
 }
 
 # The AUR is a web service handing out PKGBUILDs, not a pacman repository, so
@@ -144,19 +182,21 @@ installed_aur_packages() {
 # pacman and is always there. One request covers the whole watch list, and a
 # failure (offline, AUR down) simply means no AUR lines.
 query_aur() {
-    local names args name json record available installed
+    local names name json record available installed
+    local -a args=()
     command -v curl >/dev/null 2>&1 || return 0
     command -v vercmp >/dev/null 2>&1 || return 0
     names=$(installed_aur_packages)
     [ -n "$names" ] || return 0
-    args=""
-    for name in $names; do
-        args+="arg[]=$name&"
-    done
-    json=$(timeout "$AUR_TIMEOUT" curl -fsS -A 'pacman-updates' "$AUR_RPC_URL?$args" 2>/dev/null) || return 0
+    # --data-urlencode with -G keeps a name with a + or @ in it intact.
+    while IFS= read -r name; do
+        args+=(--data-urlencode "arg[]=$name")
+    done <<<"$names"
+    json=$(timeout "$AUR_TIMEOUT" curl -fsS -A 'pacman-updates' -G "${args[@]}" "$AUR_RPC_URL" 2>/dev/null) || return 0
     # The reply holds one object per package; splitting them keeps every name
-    # with its own version whatever order the keys come in.
-    printf '%s' "$json" | sed 's/},{/}\n{/g' | while IFS= read -r record; do
+    # with its own version whatever order the keys come in. The newline matters:
+    # read drops a last line that has none, which would skip one package.
+    printf '%s\n' "$json" | sed 's/},{/}\n{/g' | while IFS= read -r record; do
         name=$(printf '%s' "$record" | grep -o '"Name":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
         available=$(printf '%s' "$record" | grep -o '"Version":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
         [ -n "$name" ] && [ -n "$available" ] || continue

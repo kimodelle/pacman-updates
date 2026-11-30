@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 jBot
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+#   open-aur-installer --available   exit 0 when "Brave from the AUR" is installed
+#   open-aur-installer              open its window and return at once
+#
+# The applet's AUR entries come from this app (it builds the AUR packages the
+# widget lists), so the updates window offers a button that opens it when one of
+# them has an update. The window stays open while the applet goes back to its
+# own list, so the process is started in a session of its own instead of being
+# waited for: the check that runs it must not block until the app is closed.
+
+set -u
+
+readonly INSTALLER=brave-aur-installer
+
+available() {
+    command -v "$INSTALLER" >/dev/null 2>&1
+}
+
+if [ "${1:-}" = "--available" ]; then
+    if available; then
+        exit 0
+    fi
+    exit 1
+fi
+
+if ! available; then
+    printf 'Brave from the AUR is not installed.\n' >&2
+    exit 1
+fi
+
+# setsid -f forks, so the command returns while the window is still opening.
+if ! setsid -f "$INSTALLER" >/dev/null 2>&1; then
+    printf 'Could not start Brave from the AUR.\n' >&2
+    exit 1
+fi
+
+exit 0
