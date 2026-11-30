@@ -71,6 +71,18 @@ and lists them in a resizable window.
 
 ## Install
 
+Download `io.github.pacman.updates-1.2.0.plasmoid` from the
+[v1.2.0 release](https://github.com/kimodelle/pacman-updates/releases/tag/v1.2.0)
+(later versions are on the [releases page](https://github.com/kimodelle/pacman-updates/releases))
+and install the file you saved:
+
+```sh
+kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.0.plasmoid
+plasmashell --replace &
+```
+
+Or from a checkout:
+
 ```sh
 git clone https://github.com/kimodelle/pacman-updates.git
 cd pacman-updates
@@ -329,8 +341,8 @@ the newest entry in [CHANGELOG.md](CHANGELOG.md):
 - the version badge and *About* section of this README
 
 A release is: bump those, add a CHANGELOG entry, commit, `git tag -a vX.Y.Z`, then
-publish the tag as a GitHub release (the `.plasmoid` from `./install.sh --bundle`
-can be attached to it).
+publish the tag as a GitHub release with the `.plasmoid` from
+`./install.sh --bundle` attached (`gh release create vX.Y.Z file.plasmoid`).
 The panel icon's code and the helper scripts are one unit — the applet and its
 helpers always ship together, so there is nothing to version separately.
 
