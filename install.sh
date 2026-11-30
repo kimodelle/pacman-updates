@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 jBot
+# SPDX-FileCopyrightText: 2026 kimodelle
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 #   ./install.sh              install or upgrade the widget for the current user

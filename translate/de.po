@@ -1,5 +1,5 @@
 # German translation of Pacman Updates.
-# SPDX-FileCopyrightText: 2026 jBot
+# SPDX-FileCopyrightText: 2026 kimodelle
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 msgid ""
@@ -8,7 +8,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/kimodelle/pacman-updates/issues\n"
 "POT-Creation-Date: 2026-11-30 05:37-0600\n"
 "PO-Revision-Date: 2026-11-30 05:05-0600\n"
-"Last-Translator: jBot\n"
+"Last-Translator: kimodelle\n"
 "Language-Team: German\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
