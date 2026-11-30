@@ -5,6 +5,27 @@ All notable changes to Pacman Updates are listed here. The project follows
 The number lives in `metadata.json` (`KPlugin.Version`) and in the README and must
 match the newest entry below.
 
+## [1.2.1] - 2026-11-30
+
+### Added
+
+- A German interface. The widget carries its own catalog
+  (`contents/locale/de/LC_MESSAGES/plasma_applet_io.github.pacman.updates.mo`),
+  which Plasma registers as the applet's translation domain, so the updates
+  window, the panel tooltip, the pause menu, both settings pages, the messages the
+  helper scripts print and the description in the widget chooser follow Plasma's
+  language. The wording uses KDE's own German Plasma terms — *Kontrollleiste*,
+  *Systemabschnitt*, *Miniprogramm*, *Aktualisierungen*, *Nicht stören* — and the
+  `de` catalog covers every string (67 messages), plurals included.
+
+### Changed
+
+- The translation sources live in `translate/`: `de.po`, the extracted
+  `plasma_applet_io.github.pacman.updates.pot` and `build.sh`, which pulls the
+  strings out of the QML (`i18n()`) and the helper scripts (`gettext()`) and
+  compiles every catalog into `contents/locale/`. A new language is one `.po`
+  file plus that script; nothing else has to change.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

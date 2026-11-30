@@ -3,7 +3,7 @@
 A Plasma 6 widget that keeps an eye on pacman and tells you when updates are waiting. It can notify you about AUR updates without having an AUR helper or the AUR repository installed. It integrates with Brave from the AUR which exists to compile and install packages who only have pacman compatible releases in the AUR. I don't trust or use the AUR, but Brave Browser releases their Arch/Artix optimized package that way. You can add additional AUR packages to Brave from the AUR for the rare times you need and find a trustworthy package there. https://github.com/kimodelle/brave-aur-installer
 
 ![Plasma 6](https://img.shields.io/badge/Plasma-6-blue)
-![Version](https://img.shields.io/badge/version-1.2.0-blue)
+![Version](https://img.shields.io/badge/version-1.2.1-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)
 
 ![The update window listing pending package updates](screenshots/updates-window.png)
@@ -17,7 +17,7 @@ EndeavourOS, Manjaro etc. It checks for pending upgrades as your normal user
 and lists them in a resizable window.
 
 - **Developer and maintainer:** jBot
-- **Version:** 1.2.0, tagged `v1.2.0`; see [CHANGELOG.md](CHANGELOG.md) and
+- **Version:** 1.2.1, tagged `v1.2.1`; see [CHANGELOG.md](CHANGELOG.md) and
   [Versioning](#versioning)
 - **License:** [GPL-3.0-or-later](LICENSE)
 - **Screenshots:** in [`screenshots/`](screenshots), drawn by the harness described
@@ -71,13 +71,13 @@ and lists them in a resizable window.
 
 ## Install
 
-Download `io.github.pacman.updates-1.2.0.plasmoid` from the
-[v1.2.0 release](https://github.com/kimodelle/pacman-updates/releases/tag/v1.2.0)
+Download `io.github.pacman.updates-1.2.1.plasmoid` from the
+[v1.2.1 release](https://github.com/kimodelle/pacman-updates/releases/tag/v1.2.1)
 (later versions are on the [releases page](https://github.com/kimodelle/pacman-updates/releases))
 and install the file you saved:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.0.plasmoid
+kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.1.plasmoid
 plasmashell --replace &
 ```
 
@@ -96,8 +96,8 @@ For one file to hand around or install on another machine, write a `.plasmoid`
 archive — the same files as one zip:
 
 ```sh
-./install.sh --bundle ~/Downloads   # io.github.pacman.updates-1.2.0.plasmoid
-kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.0.plasmoid
+./install.sh --bundle ~/Downloads   # io.github.pacman.updates-1.2.1.plasmoid
+kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.1.plasmoid
 ```
 
 That file is the whole widget: there is no package, no build step and no root
