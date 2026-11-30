@@ -10,7 +10,7 @@
 #   ##PUPD-PKG<TAB>name<TAB>installed version<TAB>available version
 #   ##PUPD-AUR<TAB>name<TAB>installed version<TAB>available version
 #   ##PUPD-ERR<TAB>message
-#   ##PUPD-END<TAB>count
+#   ##PUPD-END<TAB>count     (package lines printed above it, AUR included)
 #
 # The AUR lines are packages pacman cannot upgrade (the Brave browser is
 # packaged there). They come from the AUR's web interface, never from a
@@ -189,9 +189,14 @@ if [ -n "$list" ]; then
 fi
 
 # Asking the AUR costs one web request, so only a full check does it: the
-# window's two-second refresh (--local) stays local and offline.
+# window's two-second refresh (--local) stays local and offline. The final
+# count covers every package line, so it matches the widget's own total.
 if [ "$LOCAL_ONLY" -eq 0 ]; then
-    query_aur
+    aur=$(query_aur)
+    if [ -n "$aur" ]; then
+        printf '%s\n' "$aur"
+        count=$((count + $(printf '%s\n' "$aur" | wc -l)))
+    fi
 fi
 
 emit_end "$count"

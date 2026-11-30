@@ -180,6 +180,10 @@ Right-click the icon → *Configure Pacman Updates…* → **General**:
    pacman, and `vercmp` (also from pacman) compares the versions. Offline, or with
    the AUR down, the request simply fails and only the AUR line is missing.
 
+`##PUPD-END` closes the list with the number of package lines printed above it,
+`##PUPD-PKG` and `##PUPD-AUR` together, so it is the same total the window shows.
+The widget parses the lines themselves; the number is there for scripts.
+
 `check-updates --local` skips step 1 and queries the installed database directly, so
 it needs no network and finishes in a fraction of a second. That is what the open
 window uses for its two-second refresh; if another process holds the database (an
@@ -300,8 +304,9 @@ helpers always ship together, so there is nothing to version separately.
   `kpackagetool6 -t Plasma/Applet -s io.github.pacman.updates`.
 - **The icon stays in the theme colour.** Run `bash contents/bin/check-updates` by
   hand: it should print `##PUPD-BEGIN`, one `##PUPD-PKG` line per package, an
-  optional `##PUPD-AUR` line for Brave and `##PUPD-END <count>`. A `##PUPD-ERR` line
-  carries the message the widget shows.
+  optional `##PUPD-AUR` line for Brave and `##PUPD-END <count>`, where the count is
+  the number of package lines above it. A `##PUPD-ERR` line carries the message the
+  widget shows.
 - **"Could not find a terminal emulator".** Install one of the terminals listed
   above, or set `$TERMINAL` in the environment plasmashell starts in. Only the
   terminal install mode needs one.

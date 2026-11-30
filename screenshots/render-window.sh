@@ -102,6 +102,11 @@ fi
             { name: "systemd", oldVersion: "257-1", newVersion: "257.1-1" },
             { name: "vim", oldVersion: "9.1.0900-1", newVersion: "9.1.0930-1" }
         ];
+        // The window is handed its model directly here, so the counts its
+        // footer and AUR note read have to be set as well: one per pacman
+        // package above, none from the AUR in this picture.
+        win.repoCount = 9;
+        win.aurCount = 0;
         win.lastChecked = new Date(2026, 10, 29, 16, 45, 0);
         win.visible = true;
     }
