@@ -207,6 +207,11 @@ Right-click the icon → *Configure Pacman Updates…* → **General**:
    `--aur` the helper watches `brave-bin`. An empty list leaves the installer's
    packages, and with neither there is no AUR request at all.
 
+   `PACMAN_UPDATES_AUR_URL` points that one request at another endpoint, which is
+   how the AUR side is tried offline: a `file://` URL to a JSON fixture stands in
+   for the live service (see
+   [Trying the AUR button without a real update](#trying-the-aur-button-without-a-real-update)).
+
 `##PUPD-END` closes the list with the number of package lines printed above it,
 `##PUPD-PKG` and `##PUPD-AUR` together, so it is the same total the window shows.
 The widget parses the lines themselves; the number is there for scripts.
@@ -367,6 +372,44 @@ helpers always ship together, so there is nothing to version separately.
 - Shell scripts are checked with `bash -n`.
 - After editing `contents/`, run `./install.sh` and restart plasmashell to reload the
   applet.
+
+### Trying the AUR button without a real update
+
+An AUR entry only appears while the AUR is ahead of an installed package, which is
+hard to arrange on demand. `PACMAN_UPDATES_AUR_URL` sends the check's one AUR
+request somewhere else, so a fixture file can stand in for the AUR:
+
+```sh
+cat >/tmp/aur-fixture.json <<'JSON'
+{"resultcount": 1, "results": [{"Name": "brave-bin", "Version": "1:999.0-1"}]}
+JSON
+
+PACMAN_UPDATES_AUR_URL=file:///tmp/aur-fixture.json \
+    bash contents/bin/check-updates --aur "brave-bin"
+```
+
+The reply is parsed like the real one, so the run prints
+`##PUPD-AUR brave-bin <installed> 1:999.0-1` as long as `brave-bin` is installed
+and `1:999.0-1` is newer than it — `vercmp` still compares the reported version
+with the installed one, so pick anything above `pacman -Q brave-bin`. `curl` reads
+that file itself: no server, no network, and `--local` (the window's two-second
+refresh) never asks the AUR at all.
+
+To see the button itself, give plasmashell the variable and restart it:
+
+```sh
+PACMAN_UPDATES_AUR_URL=file:///tmp/aur-fixture.json plasmashell --replace &
+```
+
+Plasma passes its environment on to the helpers the applet runs, so the updates
+window lists the faked package with its **AUR** tag and the **Update AUR
+packages** button. Nothing else changes: the same code parses the reply, the same
+button opens Brave from the AUR. Restart plasmashell without the variable to go
+back to the real `https://aur.archlinux.org/rpc/v5/info`; forgetting it is the
+only thing that keeps the faked entry in the list.
+
+The watch list still only counts installed packages, and it is `--aur` plus what
+Brave from the AUR builds (see [How the check works](#how-the-check-works)).
 
 ## License
 

@@ -22,6 +22,11 @@
 # ~/.config/brave-aur-installer/packages.json. That file is read directly, so
 # the app itself never has to run for the AUR check.
 #
+# PACMAN_UPDATES_AUR_URL points the AUR question at another endpoint. A file://
+# URL to a JSON fixture stands in for the live service, which is how the AUR
+# side (and the applet's button for AUR updates) is tried without waiting for a
+# real update; the README describes the fixture under Development.
+#
 # Checking does not need root: pacman downloads fresh sync databases into a
 # temporary dbpath while the system's installed package database is linked in
 # read-only, so nothing outside the temporary directory is touched.
@@ -35,7 +40,7 @@ set -u
 readonly SYNC_TIMEOUT=${PACMAN_UPDATES_SYNC_TIMEOUT:-120}
 readonly QUERY_TIMEOUT=30
 readonly AUR_TIMEOUT=15
-readonly AUR_RPC_URL=https://aur.archlinux.org/rpc/v5/info
+readonly AUR_RPC_URL=${PACMAN_UPDATES_AUR_URL:-https://aur.archlinux.org/rpc/v5/info}
 # The list kept by brave-aur-installer; it is written as {"custom": [<names>]}.
 readonly INSTALLER_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/brave-aur-installer/packages.json
 
