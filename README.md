@@ -261,7 +261,7 @@ contents/config/main.xml          settings schema (placement, interval, AUR watc
 contents/ui/main.qml              polling, parsing, panel icon, placement
 contents/ui/UpdateWindow.qml      the resizable updates window
 contents/ui/configGeneral.qml     settings page
-contents/bin/check-updates        update check (line protocol, Brave from the AUR; --local skips both)
+contents/bin/check-updates        update check (line protocol, watched AUR packages; --local skips both)
 contents/bin/install-updates      terminal launcher for sudo pacman -Syu
 contents/bin/upgrade-system       in-window upgrade via pkexec (polkit password dialog)
 contents/bin/notify-updates       one desktop notification (notify-send/gdbus/busctl/kdialog)
@@ -312,9 +312,9 @@ helpers always ship together, so there is nothing to version separately.
   `kpackagetool6 -t Plasma/Applet -s io.github.pacman.updates`.
 - **The icon stays in the theme colour.** Run `bash contents/bin/check-updates` by
   hand: it should print `##PUPD-BEGIN`, one `##PUPD-PKG` line per package, an
-  optional `##PUPD-AUR` line for Brave and `##PUPD-END <count>`, where the count is
-  the number of package lines above it. A `##PUPD-ERR` line carries the message the
-  widget shows.
+  optional `##PUPD-AUR` line for every watched AUR package and `##PUPD-END <count>`,
+  where the count is the number of package lines above it. A `##PUPD-ERR` line carries
+  the message the widget shows.
 - **"Could not find a terminal emulator".** Install one of the terminals listed
   above, or set `$TERMINAL` in the environment plasmashell starts in. Only the
   terminal install mode needs one.

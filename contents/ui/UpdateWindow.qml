@@ -17,7 +17,7 @@ Window {
     property var updates: []
     // Installed by pacman, so the upgrade button can install these.
     property int repoCount: 0
-    // Brave from the AUR: shown, but built outside pacman.
+    // Watched AUR packages: shown, but built outside pacman.
     property int aurCount: 0
     property bool checking: false
     property bool checkFailed: false
@@ -162,8 +162,8 @@ Window {
             }
         }
 
-        // The list can mix both: pacman's packages and Brave from the AUR, which
-        // the button below cannot upgrade.
+        // The list can mix both: pacman's packages and watched AUR packages,
+        // which the button below cannot upgrade.
         PlasmaComponents3.Label {
             Layout.fillWidth: true
             visible: win.aurCount > 0
