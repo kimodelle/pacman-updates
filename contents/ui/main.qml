@@ -28,8 +28,16 @@ PlasmoidItem {
     readonly property int pollInterval: pollIntervalMinutes * 60 * 1000
     readonly property color alertColor: "#da4453"
 
-    property var updates: []
+    // pacman packages and AUR packages are kept apart: "Install updates" runs
+    // pacman and cannot touch an AUR package, and the two-second refresh only
+    // asks pacman, so the AUR entries have to survive it.
+    property var repoUpdates: []
+    property var aurUpdates: []
     property var pendingUpdates: []
+    property var pendingAur: []
+    readonly property var updates: root.repoUpdates.concat(root.aurUpdates)
+    readonly property int repoCount: root.repoUpdates.length
+    readonly property int aurCount: root.aurUpdates.length
     property bool checking: false
     property bool refreshing: false
     property bool checkLocalOnly: false
@@ -175,13 +183,25 @@ PlasmoidItem {
         switch (parts[0]) {
         case "##PUPD-BEGIN":
             root.pendingUpdates = [];
+            root.pendingAur = [];
             break;
         case "##PUPD-PKG":
             if (parts.length >= 4) {
                 root.pendingUpdates.push({
                     name: parts[1],
                     oldVersion: parts[2],
-                    newVersion: parts[3]
+                    newVersion: parts[3],
+                    source: "repo"
+                });
+            }
+            break;
+        case "##PUPD-AUR":
+            if (parts.length >= 4) {
+                root.pendingAur.push({
+                    name: parts[1],
+                    oldVersion: parts[2],
+                    newVersion: parts[3],
+                    source: "aur"
                 });
             }
             break;
@@ -195,12 +215,15 @@ PlasmoidItem {
             break;
         case "##PUPD-END":
             root.sawEnd = true;
-            root.updates = root.pendingUpdates;
+            root.repoUpdates = root.pendingUpdates;
             root.pendingUpdates = [];
-            // Only a full check says something about the sync databases.
+            // Only a full check says something about the sync databases, and
+            // only it asks the AUR; a local query must leave that list alone.
             if (!root.checkLocalOnly) {
+                root.aurUpdates = root.pendingAur;
                 root.lastChecked = new Date();
             }
+            root.pendingAur = [];
             break;
         default:
             break;
@@ -280,7 +303,7 @@ PlasmoidItem {
             return;
         }
         const shown = root.updates.slice(0, 4).map(function (pkg) {
-            return pkg.name;
+            return pkg.source === "aur" ? pkg.name + " (AUR)" : pkg.name;
         });
         const rest = root.updateCount - shown.length;
         const body = rest > 0
@@ -302,7 +325,9 @@ PlasmoidItem {
     }
 
     function requestInstall() {
-        if (!root.hasUpdates || root.installing) {
+        // An AUR package is built, not installed from a repository, so it alone
+        // does not make the pacman upgrade worth starting.
+        if (root.repoCount === 0 || root.installing) {
             return;
         }
         if (root.embeddedInstall) {
@@ -357,11 +382,17 @@ PlasmoidItem {
         root.installing = false;
         switch (code) {
         case 0:
-            root.installMessage = i18n("All updates installed.");
+            // pacman installed the repository packages; an AUR package has to
+            // be built by hand, so it stays listed until a full check says
+            // otherwise.
+            root.installMessage = root.aurCount > 0
+                ? i18n("System updates installed. AUR packages need to be built separately.")
+                : i18n("All updates installed.");
             // The window must not keep listing packages that are installed now:
             // empty it and let the local query report whatever did not go in.
-            root.updates = [];
+            root.repoUpdates = [];
             root.pendingUpdates = [];
+            root.pendingAur = [];
             // Whatever a check said before the upgrade no longer applies.
             root.checkFailed = false;
             root.checkError = "";
@@ -595,6 +626,8 @@ PlasmoidItem {
     UpdateWindow {
         id: updateWindow
         updates: root.updates
+        repoCount: root.repoCount
+        aurCount: root.aurCount
         checking: root.checking
         checkFailed: root.checkFailed
         errorText: root.checkError

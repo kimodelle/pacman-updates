@@ -15,6 +15,10 @@ Window {
     id: win
 
     property var updates: []
+    // Installed by pacman, so the upgrade button can install these.
+    property int repoCount: 0
+    // Brave from the AUR: shown, but built outside pacman.
+    property int aurCount: 0
     property bool checking: false
     property bool checkFailed: false
     property string errorText: ""
@@ -121,7 +125,11 @@ Window {
 
                             PlasmaComponents3.Label {
                                 Layout.fillWidth: true
-                                text: modelData.name
+                                // The version columns stay on the right, so the
+                                // AUR marker sits with the name it belongs to.
+                                text: modelData.source === "aur"
+                                    ? i18n("%1 (AUR)", modelData.name)
+                                    : modelData.name
                                 elide: Text.ElideMiddle
                             }
 
@@ -152,6 +160,17 @@ Window {
                 text: i18n("No updates available")
                 opacity: 0.7
             }
+        }
+
+        // The list can mix both: pacman's packages and Brave from the AUR, which
+        // the button below cannot upgrade.
+        PlasmaComponents3.Label {
+            Layout.fillWidth: true
+            visible: win.aurCount > 0
+            text: i18n("AUR packages are built from source: \"Install updates\" upgrades only pacman's packages.")
+            font: Kirigami.Theme.smallFont
+            opacity: 0.7
+            wrapMode: Text.WordWrap
         }
 
         // pacman's output for the in-window install mode: hidden until there is
@@ -249,7 +268,7 @@ Window {
                     PlasmaComponents3.Button {
                         text: i18n("Start upgrade")
                         icon.name: "system-software-update"
-                        enabled: win.count > 0
+                        enabled: win.repoCount > 0
                         onClicked: win.installConfirmed()
                     }
                 }
@@ -275,7 +294,7 @@ Window {
             PlasmaComponents3.Button {
                 text: i18n("Install updates")
                 icon.name: "system-software-update"
-                enabled: win.count > 0 && !win.installing && !win.confirmPending
+                enabled: win.repoCount > 0 && !win.installing && !win.confirmPending
                 onClicked: win.installRequested()
             }
 

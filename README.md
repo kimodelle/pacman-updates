@@ -41,6 +41,11 @@ and lists them in a resizable window.
 - **Notifies you when updates appear**: a desktop notification is sent when the number of
   pending updates changes (not on every poll), and it can be muted from the settings
   for 1, 2, 6, 12 or 24 hours, or indefinitely.
+- **Also asks the AUR about the Brave browser**: pacman never upgrades an AUR package,
+  and the widget neither adds a repository nor needs an AUR helper. An installed Brave
+  (`brave-bin`, `brave`, or one of the beta/nightly packages) is looked up through the
+  AUR's web interface and listed with an **AUR** tag when the AUR is ahead; *Install
+  updates* still runs only pacman, so it leaves that package alone.
 - **Optionally lives in the notification area** (the system tray) instead of the panel.
 
 ## Requirements
@@ -106,7 +111,9 @@ plasmashell --replace &
   corner of the window opens the pause choices, so notifications can be muted
   without leaving the window (the same choices are in [Settings](#settings)).
 - Left-click to open the updates window. It lists every pending package with its
-  installed and available version, and shows the time of the last check.
+  installed and available version, and shows the time of the last check. A package
+  that comes from the AUR is marked **AUR** and a line under the list says that the
+  install button does not upgrade it.
 - **Install updates** runs `pacman -Syu`. By default it opens your terminal and
   uses `sudo` there; with the in-window mode it runs in the window, shows pacman's
   output below the package list and asks for the password through the desktop's
@@ -165,19 +172,29 @@ Right-click the icon → *Configure Pacman Updates…* → **General**:
    something instead of an empty list.
 4. Both `name 1.0-1 -> 1.1-1` (pacman ≥ 6.1) and the older `name: 1.0-1 -> 1.1-1`
    output are understood.
+5. A full check also asks the AUR's RPC interface
+   (`https://aur.archlinux.org/rpc/v5/info`) about the installed Brave package, since
+   pacman never sees an AUR update. One HTTPS request per check; when the AUR has a
+   newer version it prints a `##PUPD-AUR` line. No repository is added to
+   `pacman.conf`, no helper is installed and nothing is downloaded: `curl` comes with
+   pacman, and `vercmp` (also from pacman) compares the versions. Offline, or with
+   the AUR down, the request simply fails and only the AUR line is missing.
 
 `check-updates --local` skips step 1 and queries the installed database directly, so
 it needs no network and finishes in a fraction of a second. That is what the open
 window uses for its two-second refresh; if another process holds the database (an
 upgrade in a terminal), it exits quietly and the list stays as it was. A full check
 keeps running on the configured interval, since only a synced database can reveal a
-package that a mirror published after the last sync.
+package that a mirror published after the last sync. The AUR question belongs to the
+full check only — one request per interval, never one every two seconds — so the
+AUR entry keeps its place in the window between full checks.
 
 When the widget is placed in the system tray, only the copy that is currently on
 screen runs the check, so the mirrors are contacted once per interval either way.
 
-Timeouts: 120 s for the sync (`PACMAN_UPDATES_SYNC_TIMEOUT` overrides it) and 30 s for
-the query. The widget itself gives up after 200 s and shows a timeout error.
+Timeouts: 120 s for the sync (`PACMAN_UPDATES_SYNC_TIMEOUT` overrides it), 30 s for
+the query and 15 s for the AUR request. The widget itself gives up after 200 s and
+shows a timeout error.
 
 Nothing is ever upgraded automatically; installing is always the explicit button and
 always `pacman -Syu`.
@@ -232,7 +249,7 @@ contents/config/main.xml          settings schema (useSystemTray, pollInterval)
 contents/ui/main.qml              polling, parsing, panel icon, placement
 contents/ui/UpdateWindow.qml      the resizable updates window
 contents/ui/configGeneral.qml     settings page
-contents/bin/check-updates        update check (line protocol; --local skips the sync)
+contents/bin/check-updates        update check (line protocol, Brave from the AUR; --local skips both)
 contents/bin/install-updates      terminal launcher for sudo pacman -Syu
 contents/bin/upgrade-system       in-window upgrade via pkexec (polkit password dialog)
 contents/bin/notify-updates       one desktop notification (notify-send/gdbus/busctl/kdialog)
@@ -282,8 +299,9 @@ helpers always ship together, so there is nothing to version separately.
   `plasmashell --replace &`, then add the widget again. Check the installation with
   `kpackagetool6 -t Plasma/Applet -s io.github.pacman.updates`.
 - **The icon stays in the theme colour.** Run `bash contents/bin/check-updates` by
-  hand: it should print `##PUPD-BEGIN`, one `##PUPD-PKG` line per package and
-  `##PUPD-END <count>`. A `##PUPD-ERR` line carries the message the widget shows.
+  hand: it should print `##PUPD-BEGIN`, one `##PUPD-PKG` line per package, an
+  optional `##PUPD-AUR` line for Brave and `##PUPD-END <count>`. A `##PUPD-ERR` line
+  carries the message the widget shows.
 - **"Could not find a terminal emulator".** Install one of the terminals listed
   above, or set `$TERMINAL` in the environment plasmashell starts in. Only the
   terminal install mode needs one.
