@@ -2,18 +2,30 @@
 # SPDX-FileCopyrightText: 2026 jBot
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-#   ./translate/build.sh          compile every po/<lang>.po into the applet's locale tree
+#   ./translate/build.sh          compile every translate/<lang>.po into the applet's locale tree
 #   ./translate/build.sh --pot    re-extract the strings from the sources first
 #
 # Plasma registers the catalogs in the applet package as the translation domain
 # plasma_applet_<plugin id>, so a widget keeps its translations inside itself:
 # contents/locale/<lang>/LC_MESSAGES/<domain>.mo. Needs gettext's xgettext,
-# msgfmt and msgmerge --pot.
+# msgfmt, msgmerge and msgattrib (--pot needs the first two of those plus
+# msgmerge).
+#
+# The build fails when a catalog has an untranslated or fuzzy message, so a new
+# English string cannot end up in a release whose German catalog silently lacks
+# it: extract with --pot, translate the new entries, then build again.
 
 set -euo pipefail
 shopt -s nullglob
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+for tool in msgfmt msgattrib; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "error: $tool is required (gettext)" >&2
+        exit 1
+    fi
+done
 
 metadata() {
     sed -n "s/^[[:space:]]*\"$1\":[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" "$ROOT/metadata.json" | head -n 1
@@ -48,14 +60,47 @@ extract() {
     done
 }
 
+# msgfmt happily compiles a catalog that is missing messages, and --check only
+# looks at format strings, so the gaps are found with msgattrib: every entry the
+# PO file does not translate, plus everything msgmerge flagged fuzzy because the
+# English source changed.
+check_catalog() {
+    local po=$1 pending
+
+    # msgattrib counts the header as untranslated, so msgid "" is dropped. Its
+    # filters are exclusive, hence both runs: a fuzzy entry is not necessarily an
+    # empty one.
+    pending="$(
+        {
+            msgattrib --no-wrap --untranslated "$po"
+            msgattrib --no-wrap --only-fuzzy "$po"
+        } | grep '^msgid ' | grep -v '^msgid ""$' || true
+    )"
+    if [ -z "$pending" ]; then
+        return 0
+    fi
+
+    echo "error: $(basename "$po") has untranslated or fuzzy messages:" >&2
+    printf '%s\n' "$pending" | sed 's/^msgid /  /' >&2
+    return 1
+}
+
 if [ "${1:-}" = "--pot" ]; then
     extract
 fi
 
+failed=0
 for po in "$ROOT"/translate/*.po; do
     lang="$(basename "$po" .po)"
+    if ! check_catalog "$po"; then
+        failed=1
+        continue
+    fi
     dir="$ROOT/contents/locale/$lang/LC_MESSAGES"
     mkdir -p "$dir"
     msgfmt --check --check-format -o "$dir/$DOMAIN.mo" "$po"
     echo "contents/locale/$lang/LC_MESSAGES/$DOMAIN.mo"
 done
+
+# Every catalog is reported before the build gives up.
+exit "$failed"

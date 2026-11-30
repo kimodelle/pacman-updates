@@ -350,9 +350,13 @@ The sources are `translate/<lang>.po` (`translate/de.po` today).
 `./translate/build.sh --pot` pulls every
 string out of the QML (`i18n()`) and the helpers (`gettext()`) into
 `translate/plasma_applet_io.github.pacman.updates.pot` and merges it into the catalogs;
-`./translate/build.sh` compiles every `translate/*.po` into `contents/locale/`. Adding a language
-is one new `.po` file and a run of the script: the compiled `.mo` is all the widget
-needs, and `./install.sh` (or a `.plasmoid` from `--bundle`) carries it along.
+`./translate/build.sh` compiles every `translate/*.po` into `contents/locale/`. It
+**fails** when a catalog has an untranslated or fuzzy message — including the ones
+`msgmerge` marks fuzzy after an English string changed — and names them, so a new
+string cannot reach a release with a catalog that silently lacks it; translate the
+listed entries and run it again. Adding a language is one new `.po` file and a run
+of the script: the compiled `.mo` is all the widget needs, and `./install.sh` (or a
+`.plasmoid` from `--bundle`) carries it along.
 
 ## Versioning
 
