@@ -5,6 +5,19 @@ All notable changes to Pacman Updates are listed here. The project follows
 The number lives in `metadata.json` (`KPlugin.Version`) and in `PKGBUILD`
 (`pkgver`) and must match the newest entry below.
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- Brave updates from the AUR. pacman never upgrades an AUR package, so a full
+  check asks the AUR's web interface about the installed Brave (`brave-bin`,
+  `brave`, the beta and nightly packages) and lists a newer version with an
+  **AUR** tag. No repository is added to `pacman.conf` and no AUR helper is
+  installed: the check is one HTTPS request, and the AUR entry keeps its place
+  while the window refreshes every two seconds from the local database.
+- The applet's *About* page links to the GitHub repository (`KPlugin.Website`
+  in `metadata.json`).
+
 ## [1.0.0] - 2026-11-30
 
 First public release.
