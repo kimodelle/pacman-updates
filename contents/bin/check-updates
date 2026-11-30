@@ -37,6 +37,16 @@
 
 set -u
 
+# Messages the window shows come from the package's own catalogs
+# (contents/locale, built by po/build.sh); without gettext they stay English.
+TEXTDOMAIN=plasma_applet_io.github.pacman.updates
+export TEXTDOMAIN
+TEXTDOMAINDIR="$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")/../locale"
+export TEXTDOMAINDIR
+if ! command -v gettext >/dev/null 2>&1; then
+    gettext() { printf '%s' "$1"; }
+fi
+
 readonly SYNC_TIMEOUT=${PACMAN_UPDATES_SYNC_TIMEOUT:-120}
 readonly QUERY_TIMEOUT=30
 readonly AUR_TIMEOUT=15
@@ -215,7 +225,7 @@ query_aur() {
 }
 
 if ! command -v pacman >/dev/null 2>&1; then
-    fail "pacman is not available on this system."
+    fail "$(gettext "pacman is not available on this system.")"
 fi
 
 if [ "$LOCAL_ONLY" -eq 1 ]; then
@@ -239,7 +249,7 @@ else
         list=$(timeout "$QUERY_TIMEOUT" pacman -Qu --logfile /dev/null 2>/dev/null)
         rc=$?
         if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
-            fail "Could not read pacman's package databases."
+            fail "$(gettext "Could not read pacman's package databases.")"
         fi
     fi
 fi

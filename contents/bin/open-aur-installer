@@ -13,6 +13,16 @@
 
 set -u
 
+# Its messages come from the package's own catalogs (contents/locale, built by
+# po/build.sh); without gettext they stay English.
+TEXTDOMAIN=plasma_applet_io.github.pacman.updates
+export TEXTDOMAIN
+TEXTDOMAINDIR="$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")/../locale"
+export TEXTDOMAINDIR
+if ! command -v gettext >/dev/null 2>&1; then
+    gettext() { printf '%s' "$1"; }
+fi
+
 readonly INSTALLER=brave-aur-installer
 
 available() {
@@ -27,13 +37,13 @@ if [ "${1:-}" = "--available" ]; then
 fi
 
 if ! available; then
-    printf 'Brave from the AUR is not installed.\n' >&2
+    printf '%s\n' "$(gettext "Brave from the AUR is not installed.")" >&2
     exit 1
 fi
 
 # setsid -f forks, so the command returns while the window is still opening.
 if ! setsid -f "$INSTALLER" >/dev/null 2>&1; then
-    printf 'Could not start Brave from the AUR.\n' >&2
+    printf '%s\n' "$(gettext "Could not start Brave from the AUR.")" >&2
     exit 1
 fi
 

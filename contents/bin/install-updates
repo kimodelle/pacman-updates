@@ -8,6 +8,16 @@
 
 set -u
 
+# The terminal text comes from the package's own catalogs (contents/locale,
+# built by po/build.sh); without gettext it stays English.
+TEXTDOMAIN=plasma_applet_io.github.pacman.updates
+export TEXTDOMAIN
+TEXTDOMAINDIR="$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")/../locale"
+export TEXTDOMAINDIR
+if ! command -v gettext >/dev/null 2>&1; then
+    gettext() { printf '%s' "$1"; }
+fi
+
 SELF=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")
 
 run_upgrade() {
@@ -15,11 +25,11 @@ run_upgrade() {
     local status=$?
     printf '\n'
     if [ "$status" -eq 0 ]; then
-        printf 'All updates installed.\n'
+        printf '%s\n' "$(gettext "All updates installed.")"
     else
-        printf 'pacman exited with status %s.\n' "$status"
+        printf "$(gettext "pacman exited with status %s.")\n" "$status"
     fi
-    printf 'Press Enter to close this window...'
+    printf '%s' "$(gettext "Press Enter to close this window...")"
     read -r _
     exit "$status"
 }
@@ -46,7 +56,7 @@ if [ "${1:-}" = "--run" ]; then
 fi
 
 if ! command -v pacman >/dev/null 2>&1; then
-    printf 'pacman is not available on this system.\n' >&2
+    printf '%s\n' "$(gettext "pacman is not available on this system.")" >&2
     exit 1
 fi
 
@@ -70,5 +80,5 @@ if command -v xdg-terminal-exec >/dev/null 2>&1; then
     exit 0
 fi
 
-printf 'Could not find a terminal emulator to run pacman in.\n' >&2
+printf '%s\n' "$(gettext "Could not find a terminal emulator to run pacman in.")" >&2
 exit 1

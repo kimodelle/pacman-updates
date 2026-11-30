@@ -305,6 +305,10 @@ contents/bin/upgrade-system       in-window upgrade via pkexec (polkit password 
 contents/bin/notify-updates       one desktop notification (notify-send/gdbus/busctl/kdialog)
 contents/bin/open-aur-installer   opens Brave from the AUR for the AUR packages it builds
 contents/bin/tray-mode            shared placement, interval, install, mute and AUR-list preferences
+po/build.sh                       extracts the strings and compiles the translation catalogs
+po/plasma_applet_….pot            every translatable string (QML and helpers)
+po/de.po                          German translation, compiled into the package
+contents/locale/de/…/*.mo         the catalog Plasma loads for German
 screenshots/updates-window.png    the update window (README image)
 screenshots/placements.png        the icon on the panel and in the tray (README image)
 screenshots/render-window.sh      re-renders updates-window.png offscreen
@@ -329,6 +333,25 @@ if the picture should show different packages.
 of the running applet's own compact representation (transparent background, no
 window), composited onto neutral bar strips drawn at composition time, so no part of
 a desktop is in the picture.
+
+## Translations
+
+The widget carries its own catalogs, so a translation travels with it: German is
+in `contents/locale/de/LC_MESSAGES/plasma_applet_io.github.pacman.updates.mo`,
+which Plasma registers as the applet's translation domain. The updates window, the
+panel tooltip, the settings page and the messages the helper scripts print follow
+Plasma's language. To see one without changing the session language:
+
+```sh
+LANGUAGE=de plasmashell --replace &
+```
+
+The sources are `po/<lang>.po` (`po/de.po` today). `./po/build.sh --pot` pulls every
+string out of the QML (`i18n()`) and the helpers (`gettext()`) into
+`po/plasma_applet_io.github.pacman.updates.pot` and merges it into the catalogs;
+`./po/build.sh` compiles every `po/*.po` into `contents/locale/`. Adding a language
+is one new `.po` file and a run of the script: the compiled `.mo` is all the widget
+needs, and `./install.sh` (or a `.plasmoid` from `--bundle`) carries it along.
 
 ## Versioning
 

@@ -1,0 +1,302 @@
+# German translation of Pacman Updates.
+# SPDX-FileCopyrightText: 2026 jBot
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Pacman Updates 1.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/kimodelle/pacman-updates/issues\n"
+"PO-Revision-Date: 2026-11-30 05:05-0600\n"
+"Last-Translator: jBot\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Notifications are on: they are sent when the number of pending updates changes."
+msgstr "Benachrichtigungen sind an: Sie werden gesendet, wenn sich die Anzahl ausstehender Aktualisierungen ändert."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Notifications are off until you turn them back on."
+msgstr "Benachrichtigungen sind aus, bis Sie sie wieder einschalten."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Notifications are off until %1."
+msgstr "Benachrichtigungen sind bis %1 aus."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Check for updates every:"
+msgstr "Nach Aktualisierungen suchen alle:"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "%1 Minute"
+msgstr[1] "%1 Minuten"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "AUR packages to watch:"
+msgstr "Beobachtete AUR-Pakete:"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "brave-bin"
+msgstr "brave-bin"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Space-separated package names. A full check asks the AUR for their current versions; an installed one with a newer version is listed with an AUR tag. Nothing is added to pacman.conf and no helper is installed. Names that are not installed are ignored; leave the list empty to watch only the packages of Brave from the AUR.\nThose are watched as well without being listed here: the update check reads the package list of Brave from the AUR (~/.config/brave-aur-installer/packages.json) without starting it, and the updates window offers a button that opens it for them."
+msgstr "Durch Leerzeichen getrennte Paketnamen. Eine vollständige Prüfung fragt das AUR nach ihren aktuellen Versionen; ein installiertes Paket mit neuerer Version wird mit dem Vermerk AUR aufgeführt. Weder wird etwas in die pacman.conf eingetragen noch ein Helper installiert. Namen, die nicht installiert sind, werden ignoriert; bleibt die Liste leer, werden nur die Pakete von Brave aus dem AUR beobachtet.\nDiese werden ebenfalls beobachtet, ohne hier zu stehen: Die Aktualisierungsprüfung liest die Paketliste von Brave aus dem AUR (~/.config/brave-aur-installer/packages.json), ohne es zu starten, und das Aktualisierungsfenster bietet eine Schaltfläche, die es für sie öffnet."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Notifications:"
+msgstr "Benachrichtigungen:"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "On"
+msgstr "An"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Off for 1 hour"
+msgstr "1 Stunde aus"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Off for 2 hours"
+msgstr "2 Stunden aus"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Off for 6 hours"
+msgstr "6 Stunden aus"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Off for 12 hours"
+msgstr "12 Stunden aus"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Off for 24 hours"
+msgstr "24 Stunden aus"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Off indefinitely"
+msgstr "Dauerhaft aus"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Placement:"
+msgstr "Platzierung:"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Use the notification area instead of the panel"
+msgstr "Den Infobereich statt der Leiste verwenden"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "The panel icon is hidden and the widget lives in the system tray: under the tray arrow while the system is up to date, and visible in the tray while updates are waiting."
+msgstr "Das Symbol in der Leiste ist ausgeblendet und das Widget lebt im Infobereich: unter dem Pfeil des Infobereichs, solange das System aktuell ist, und sichtbar im Infobereich, solange Aktualisierungen warten."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Installing:"
+msgstr "Installieren:"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Run the upgrade inside the updates window"
+msgstr "Die Aktualisierung im Aktualisierungsfenster ausführen"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/configGeneral.qml
+msgid "Off: \"Install updates\" opens your terminal and runs sudo pacman -Syu there. The password is asked in that terminal and pacman can ask its own questions (proceed, replace a package, choose a provider).\nOn: pacman runs in the updates window and its output appears in a box there. The password is asked by the desktop's authentication dialog. Without a terminal pacman cannot ask anything, so its questions are answered with their defaults."
+msgstr "Aus: „Aktualisierungen installieren“ öffnet Ihr Terminal und führt dort sudo pacman -Syu aus. Das Passwort wird in diesem Terminal abgefragt, und pacman kann seine eigenen Fragen stellen (Fortfahren, Paket ersetzen, Anbieter wählen).\nAn: pacman läuft im Aktualisierungsfenster und seine Ausgabe erscheint dort in einem Feld. Das Passwort wird vom Anmeldedialog der Arbeitsumgebung abgefragt. Ohne Terminal kann pacman nichts fragen, daher werden seine Fragen mit den Standardantworten beantwortet."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Pacman Updates"
+msgstr "Pacman Updates"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Checking for updates…"
+msgstr "Suche nach Aktualisierungen…"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Could not check for updates"
+msgstr "Aktualisierungen konnten nicht geprüft werden"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "%1 package update available"
+msgid_plural "%1 package updates available"
+msgstr[0] "%1 Paketaktualisierung verfügbar"
+msgstr[1] "%1 Paketaktualisierungen verfügbar"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "System is up to date"
+msgstr "Das System ist auf dem neuesten Stand"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Could not check for updates (exit code %1)."
+msgstr "Aktualisierungen konnten nicht geprüft werden (Exit-Code %1)."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "%1 and %2 more"
+msgstr "%1 und %2 weitere"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Waiting for the administrator password…"
+msgstr "Warte auf das Administratorkennwort…"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "pacman is running in the terminal window…"
+msgstr "pacman läuft im Terminalfenster…"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Installing updates…"
+msgstr "Aktualisierungen werden installiert…"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "System updates installed. AUR packages need to be built separately."
+msgstr "Systemaktualisierungen installiert. AUR-Pakete müssen separat gebaut werden."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/install-updates
+msgid "All updates installed."
+msgstr "Alle Aktualisierungen installiert."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "No graphical authentication available — opening a terminal instead."
+msgstr "Keine grafische Anmeldung verfügbar – stattdessen wird ein Terminal geöffnet."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Authentication cancelled — opening a terminal instead."
+msgstr "Anmeldung abgebrochen – stattdessen wird ein Terminal geöffnet."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Authentication refused — opening a terminal instead."
+msgstr "Anmeldung abgelehnt – stattdessen wird ein Terminal geöffnet."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "pacman exited with status %1."
+msgstr "pacman wurde mit Status %1 beendet."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Show updates"
+msgstr "Aktualisierungen anzeigen"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Could not open a terminal window."
+msgstr "Terminalfenster konnte nicht geöffnet werden."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Brave from the AUR is open: build the AUR updates there."
+msgstr "Brave aus dem AUR ist geöffnet: Bauen Sie die AUR-Aktualisierungen dort."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Could not open Brave from the AUR."
+msgstr "Brave aus dem AUR konnte nicht geöffnet werden."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/main.qml
+msgid "Timed out while checking for updates."
+msgstr "Zeitüberschreitung bei der Prüfung auf Aktualisierungen."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Package Updates"
+msgstr "Paketaktualisierungen"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "%1 update available"
+msgid_plural "%1 updates available"
+msgstr[0] "%1 Aktualisierung verfügbar"
+msgstr[1] "%1 Aktualisierungen verfügbar"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Last checked: %1"
+msgstr "Zuletzt geprüft: %1"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "%1 (AUR)"
+msgstr "%1 (AUR)"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "No updates available"
+msgstr "Keine Aktualisierungen verfügbar"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "AUR packages are built from source: \"Install updates\" upgrades only pacman's packages."
+msgstr "AUR-Pakete werden aus dem Quellcode gebaut: „Aktualisierungen installieren“ aktualisiert nur die Pakete von pacman."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Update AUR packages"
+msgstr "AUR-Pakete aktualisieren"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Open Brave from the AUR, which builds and installs them"
+msgstr "Öffnet Brave aus dem AUR, das sie baut und installiert"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "This upgrade runs without a terminal, so pacman cannot ask anything: questions about replacing packages, choosing providers or removing conflicting packages are answered with their defaults. If this upgrade needs one of those decisions, run it in a terminal instead."
+msgstr "Diese Aktualisierung läuft ohne Terminal, daher kann pacman nichts fragen: Fragen zum Ersetzen von Paketen, zur Wahl eines Anbieters oder zum Entfernen in Konflikt stehender Pakete werden mit ihren Standardantworten beantwortet. Wenn diese Aktualisierung eine solche Entscheidung erfordert, führen Sie sie stattdessen in einem Terminal aus."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Open in terminal"
+msgstr "Im Terminal öffnen"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Start upgrade"
+msgstr "Aktualisierung starten"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Install updates"
+msgstr "Aktualisierungen installieren"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Pause notifications"
+msgstr "Benachrichtigungen pausieren"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Notifications are paused — click to change"
+msgstr "Benachrichtigungen sind pausiert – zum Ändern klicken"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/ui/UpdateWindow.qml
+msgid "Pause notifications for a while"
+msgstr "Benachrichtigungen vorübergehend pausieren"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/config/config.qml
+msgid "General"
+msgstr "Allgemein"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/check-updates
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/install-updates
+msgid "pacman is not available on this system."
+msgstr "pacman ist auf diesem System nicht verfügbar."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/check-updates
+msgid "Could not read pacman's package databases."
+msgstr "pacmans Paketdatenbanken konnten nicht gelesen werden."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/install-updates
+msgid "pacman exited with status %s."
+msgstr "pacman wurde mit Status %s beendet."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/install-updates
+msgid "Press Enter to close this window..."
+msgstr "Enter drücken, um dieses Fenster zu schließen …"
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/install-updates
+msgid "Could not find a terminal emulator to run pacman in."
+msgstr "Es wurde kein Terminalemulator gefunden, in dem pacman laufen kann."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/open-aur-installer
+msgid "Brave from the AUR is not installed."
+msgstr "Brave aus dem AUR ist nicht installiert."
+
+#: /home/leftoid/.config/freebuff-desktop/local-projects/657c83c2-59ff-4c8d-9280-89f2a5ffb75f/pacman-updates/contents/bin/open-aur-installer
+msgid "Could not start Brave from the AUR."
+msgstr "Brave aus dem AUR konnte nicht gestartet werden."
