@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 jBot
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-#   ./po/build.sh          compile every po/<lang>.po into the applet's locale tree
-#   ./po/build.sh --pot    re-extract the strings from the sources first
+#   ./translate/build.sh          compile every po/<lang>.po into the applet's locale tree
+#   ./translate/build.sh --pot    re-extract the strings from the sources first
 #
 # Plasma registers the catalogs in the applet package as the translation domain
 # plasma_applet_<plugin id>, so a widget keeps its translations inside itself:
@@ -20,7 +20,7 @@ metadata() {
 }
 
 DOMAIN="plasma_applet_$(metadata Id)"
-POT="$ROOT/po/$DOMAIN.pot"
+POT="$ROOT/translate/$DOMAIN.pot"
 
 # QML strings go through i18n(), the helpers' through gettext() in the shell.
 extract() {
@@ -32,13 +32,18 @@ extract() {
         --msgid-bugs-address="https://github.com/kimodelle/pacman-updates/issues"
     )
 
-    xgettext "${common[@]}" --language=JavaScript \
-        --keyword=i18n --keyword=i18nc:1c,2 --keyword=i18np:1,2 --keyword=i18ncp:1c,2,3 \
-        -o "$POT" "$ROOT"/contents/ui/*.qml "$ROOT"/contents/config/config.qml
-    xgettext "${common[@]}" --language=Shell --keyword=gettext -j \
-        -o "$POT" "$ROOT"/contents/bin/*
+    # Run from the repository root so the catalogs carry relative references
+    # (contents/ui/main.qml) instead of this machine's absolute paths.
+    (
+        cd "$ROOT"
+        xgettext "${common[@]}" --language=JavaScript \
+            --keyword=i18n --keyword=i18nc:1c,2 --keyword=i18np:1,2 --keyword=i18ncp:1c,2,3 \
+            -o "$POT" contents/ui/*.qml contents/config/config.qml
+        xgettext "${common[@]}" --language=Shell --keyword=gettext -j \
+            -o "$POT" contents/bin/*
+    )
 
-    for po in "$ROOT"/po/*.po; do
+    for po in "$ROOT"/translate/*.po; do
         msgmerge --quiet --update --backup=none "$po" "$POT"
     done
 }
@@ -47,7 +52,7 @@ if [ "${1:-}" = "--pot" ]; then
     extract
 fi
 
-for po in "$ROOT"/po/*.po; do
+for po in "$ROOT"/translate/*.po; do
     lang="$(basename "$po" .po)"
     dir="$ROOT/contents/locale/$lang/LC_MESSAGES"
     mkdir -p "$dir"
