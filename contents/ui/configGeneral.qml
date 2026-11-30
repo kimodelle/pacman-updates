@@ -14,6 +14,7 @@ KCM.SimpleKCM {
     id: page
 
     property alias cfg_pollInterval: pollInterval.value
+    property alias cfg_aurPackages: aurPackagesField.text
     property alias cfg_useSystemTray: useSystemTray.checked
     property alias cfg_embeddedInstall: embeddedInstall.checked
     property int cfg_notifySnoozeMinutes: 0
@@ -95,6 +96,27 @@ KCM.SimpleKCM {
             valueFromText: function (text) {
                 return parseInt(text) || 1;
             }
+        }
+
+        PlasmaComponents3.TextField {
+            id: aurPackagesField
+            objectName: "aurPackagesField"
+            Kirigami.FormData.label: i18n("AUR packages to watch:")
+            // Same modest fixed width as the combo boxes, capped so the text
+            // inside keeps the page's 20 px edge margin in a narrow window.
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            Layout.maximumWidth: page.width - x - page.edgeMargin
+            placeholderText: i18n("brave-bin")
+        }
+
+        PlasmaComponents3.Label {
+            id: aurHelp
+            Layout.fillWidth: true
+            Layout.maximumWidth: page.width - x - page.paragraphGutter
+            text: i18n("Space-separated package names. A full check asks the AUR for their current versions; an installed one with a newer version is listed with an AUR tag. Nothing is added to pacman.conf and no helper is installed. Names that are not installed are ignored; leave the list empty to skip the AUR.")
+            font: Kirigami.Theme.smallFont
+            opacity: 0.7
+            wrapMode: Text.WordWrap
         }
 
         // A fixed, modest width keeps the box away from the edge at any window

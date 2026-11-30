@@ -41,11 +41,11 @@ and lists them in a resizable window.
 - **Notifies you when updates appear**: a desktop notification is sent when the number of
   pending updates changes (not on every poll), and it can be muted from the settings
   for 1, 2, 6, 12 or 24 hours, or indefinitely.
-- **Also asks the AUR about the Brave browser**: pacman never upgrades an AUR package,
-  and the widget neither adds a repository nor needs an AUR helper. An installed Brave
-  (`brave-bin`, `brave`, or one of the beta/nightly packages) is looked up through the
-  AUR's web interface and listed with an **AUR** tag when the AUR is ahead; *Install
-  updates* still runs only pacman, so it leaves that package alone.
+- **Also asks the AUR about the packages you watch**: pacman never upgrades an AUR
+  package, and the widget neither adds a repository nor needs an AUR helper. The
+  installed packages on the AUR watch list (the setting defaults to `brave-bin`) are
+  looked up through the AUR's web interface and listed with an **AUR** tag when the
+  AUR is ahead; *Install updates* still runs only pacman, so it leaves them alone.
 - **Optionally lives in the notification area** (the system tray) instead of the panel.
 
 ## Requirements
@@ -133,6 +133,10 @@ Right-click the icon → *Configure Pacman Updates…* → **General**:
 - **Check for updates every:** 1 to 120 minutes, five by default. A new value applies
   immediately; every check downloads fresh sync databases, so a very short interval
   means more mirror traffic.
+- **AUR packages to watch:** space-separated package names, `brave-bin` by default. A
+  full check asks the AUR for their current versions; names that are not installed are
+  skipped, and an empty list turns the AUR check off. The list is kept in the shared
+  file like the other choices, so the panel and tray copies agree.
 - **Placement: Use the notification area instead of the panel** — the panel icon is
   hidden and the widget lives in the system tray (it is listed under
   *System Services* when configuring the notification area). The tray icon turns red
@@ -173,12 +177,16 @@ Right-click the icon → *Configure Pacman Updates…* → **General**:
 4. Both `name 1.0-1 -> 1.1-1` (pacman ≥ 6.1) and the older `name: 1.0-1 -> 1.1-1`
    output are understood.
 5. A full check also asks the AUR's RPC interface
-   (`https://aur.archlinux.org/rpc/v5/info`) about the installed Brave package, since
-   pacman never sees an AUR update. One HTTPS request per check; when the AUR has a
-   newer version it prints a `##PUPD-AUR` line. No repository is added to
-   `pacman.conf`, no helper is installed and nothing is downloaded: `curl` comes with
-   pacman, and `vercmp` (also from pacman) compares the versions. Offline, or with
-   the AUR down, the request simply fails and only the AUR line is missing.
+   (`https://aur.archlinux.org/rpc/v5/info`) about the installed packages of the watch
+   list, since pacman never sees an AUR update. One HTTPS request per check covers the
+   whole list; every entry the AUR has a newer version of gets a `##PUPD-AUR` line. No
+   repository is added to `pacman.conf`, no helper is installed and nothing is
+   downloaded: `curl` comes with pacman, and `vercmp` (also from pacman) compares the
+   versions. Offline, or with the AUR down, the request simply fails and only the AUR
+   lines are missing.
+
+   `check-updates --aur "brave-bin yay-bin"` runs the same check by hand; without
+   `--aur` the helper watches `brave-bin`, and an empty list skips the AUR entirely.
 
 `##PUPD-END` closes the list with the number of package lines printed above it,
 `##PUPD-PKG` and `##PUPD-AUR` together, so it is the same total the window shows.
@@ -249,7 +257,7 @@ install.sh                        install / upgrade / remove for the current use
 PKGBUILD                          Artix/Arch package recipe (makepkg)
 CHANGELOG.md                      release notes and the version history
 contents/config/config.qml        settings page registration
-contents/config/main.xml          settings schema (useSystemTray, pollInterval)
+contents/config/main.xml          settings schema (placement, interval, AUR watch list)
 contents/ui/main.qml              polling, parsing, panel icon, placement
 contents/ui/UpdateWindow.qml      the resizable updates window
 contents/ui/configGeneral.qml     settings page
@@ -257,7 +265,7 @@ contents/bin/check-updates        update check (line protocol, Brave from the AU
 contents/bin/install-updates      terminal launcher for sudo pacman -Syu
 contents/bin/upgrade-system       in-window upgrade via pkexec (polkit password dialog)
 contents/bin/notify-updates       one desktop notification (notify-send/gdbus/busctl/kdialog)
-contents/bin/tray-mode            shared placement, interval and install-mode preferences
+contents/bin/tray-mode            shared placement, interval, install, mute and AUR-list preferences
 screenshots/updates-window.png    the update window (README image)
 screenshots/placements.png        the icon on the panel and in the tray (README image)
 screenshots/render-window.sh      re-renders updates-window.png offscreen
@@ -319,6 +327,10 @@ helpers always ship together, so there is nothing to version separately.
   exits non-zero when no client works. Check the Notifications setting is not muted,
   and that the session has a notification service (`busctl --user list | grep
   Notifications`).
+- **A watched AUR package is not listed.** Only names on the watch list that are
+  actually installed are checked, and only a version the AUR reports as newer is
+  shown: run `bash contents/bin/check-updates --aur "your-package"` and look for a
+  `##PUPD-AUR` line.
 - **The check reports a timeout.** The first sync downloads databases; on a slow
   mirror raise `PACMAN_UPDATES_SYNC_TIMEOUT` (seconds) in plasmashell's environment.
 

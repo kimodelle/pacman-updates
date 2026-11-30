@@ -12,9 +12,10 @@
 #   ##PUPD-ERR<TAB>message
 #   ##PUPD-END<TAB>count     (package lines printed above it, AUR included)
 #
-# The AUR lines are packages pacman cannot upgrade (the Brave browser is
-# packaged there). They come from the AUR's web interface, never from a
-# repository: nothing is added to pacman.conf and no AUR helper is involved.
+# The AUR lines are packages pacman cannot upgrade. They come from the AUR's
+# web interface, never from a repository: nothing is added to pacman.conf and
+# no AUR helper is involved. --aur names the packages to watch (space-separated,
+# default brave-bin); names that are not installed are skipped.
 #
 # Checking does not need root: pacman downloads fresh sync databases into a
 # temporary dbpath while the system's installed package database is linked in
@@ -30,19 +31,33 @@ readonly SYNC_TIMEOUT=${PACMAN_UPDATES_SYNC_TIMEOUT:-120}
 readonly QUERY_TIMEOUT=30
 readonly AUR_TIMEOUT=15
 readonly AUR_RPC_URL=https://aur.archlinux.org/rpc/v5/info
-# The Brave browser lives in the AUR; these are the names it can be installed
-# under, and the first one that is installed is the one asked about.
-readonly AUR_BRAVE_PACKAGES="brave-bin brave brave-beta-bin brave-beta brave-nightly-bin brave-nightly"
+
+usage() {
+    printf 'usage: %s [--local] [--aur "package ..."]\n' "${0##*/}" >&2
+}
 
 LOCAL_ONLY=0
-case "${1:-}" in
-    "") ;;
-    --local) LOCAL_ONLY=1 ;;
-    *)
-        printf 'usage: %s [--local]\n' "${0##*/}" >&2
-        exit 2
-        ;;
-esac
+# Space-separated package names the AUR is asked about; the applet passes its
+# watch list through --aur, and the default keeps a plain run useful.
+AUR_PACKAGES=brave-bin
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --local) LOCAL_ONLY=1 ;;
+        --aur)
+            if [ "$#" -lt 2 ]; then
+                usage
+                exit 2
+            fi
+            AUR_PACKAGES=$2
+            shift
+            ;;
+        *)
+            usage
+            exit 2
+            ;;
+    esac
+    shift
+done
 
 emit_begin() {
     printf '##PUPD-BEGIN\n'
@@ -112,37 +127,45 @@ parse_upgrade() {
     printf '##PUPD-PKG\t%s\t%s\t%s\n' "$name" "$installed" "$available"
 }
 
-# Prints the installed Brave package, or nothing when the browser is not one of
-# the AUR's.
-installed_brave_package() {
+# Prints the watched packages that are installed here, one per line. A name
+# that is not installed is skipped: there is nothing to compare it with.
+installed_aur_packages() {
     local name
-    for name in $AUR_BRAVE_PACKAGES; do
+    for name in $AUR_PACKAGES; do
         if pacman -Q "$name" >/dev/null 2>&1; then
             printf '%s\n' "$name"
-            return 0
         fi
-    done
-    return 1
+    done | sort -u
 }
 
 # The AUR is a web service handing out PKGBUILDs, not a pacman repository, so
 # pacman never reports an AUR update. Its RPC interface knows the current
-# version, which is all a check needs; curl is a dependency of pacman and is
-# always there. A failure (offline, AUR down) simply means no AUR line.
+# version of each package, which is all a check needs; curl is a dependency of
+# pacman and is always there. One request covers the whole watch list, and a
+# failure (offline, AUR down) simply means no AUR lines.
 query_aur() {
-    local pkg installed json available
+    local names args name json record available installed
     command -v curl >/dev/null 2>&1 || return 0
     command -v vercmp >/dev/null 2>&1 || return 0
-    pkg=$(installed_brave_package) || return 0
-    installed=$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')
-    [ -n "$installed" ] || return 0
-    json=$(timeout "$AUR_TIMEOUT" curl -fsS -A 'pacman-updates' "$AUR_RPC_URL?arg[]=$pkg" 2>/dev/null) || return 0
-    # One package was asked for, so the first version in the reply is its own.
-    available=$(printf '%s' "$json" | grep -o '"Version":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
-    [ -n "$available" ] || return 0
-    if [ "$(vercmp "$available" "$installed" 2>/dev/null)" -gt 0 ] 2>/dev/null; then
-        printf '##PUPD-AUR\t%s\t%s\t%s\n' "$pkg" "$installed" "$available"
-    fi
+    names=$(installed_aur_packages)
+    [ -n "$names" ] || return 0
+    args=""
+    for name in $names; do
+        args+="arg[]=$name&"
+    done
+    json=$(timeout "$AUR_TIMEOUT" curl -fsS -A 'pacman-updates' "$AUR_RPC_URL?$args" 2>/dev/null) || return 0
+    # The reply holds one object per package; splitting them keeps every name
+    # with its own version whatever order the keys come in.
+    printf '%s' "$json" | sed 's/},{/}\n{/g' | while IFS= read -r record; do
+        name=$(printf '%s' "$record" | grep -o '"Name":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
+        available=$(printf '%s' "$record" | grep -o '"Version":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
+        [ -n "$name" ] && [ -n "$available" ] || continue
+        installed=$(pacman -Q "$name" 2>/dev/null | awk '{print $2}')
+        [ -n "$installed" ] || continue
+        if [ "$(vercmp "$available" "$installed" 2>/dev/null)" -gt 0 ] 2>/dev/null; then
+            printf '##PUPD-AUR\t%s\t%s\t%s\n' "$name" "$installed" "$available"
+        fi
+    done | sort
     return 0
 }
 

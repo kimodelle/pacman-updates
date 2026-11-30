@@ -12,6 +12,9 @@
         <entry name="pollInterval" type="Int">
             <default>5</default>
         </entry>
+        <entry name="aurPackages" type="String">
+            <default>brave-bin</default>
+        </entry>
         <entry name="embeddedInstall" type="Bool">
             <default>false</default>
         </entry>

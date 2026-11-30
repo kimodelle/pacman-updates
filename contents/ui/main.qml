@@ -75,6 +75,15 @@ PlasmoidItem {
         ? root.sharedSnoozeSince
         : Number(Plasmoid.configuration.notifySnoozeSince) || 0
 
+    // The AUR watch list is shared like the other choices. An empty list is a
+    // deliberate "no AUR check", so whether the file carries the key is tracked
+    // apart from the value: without it, this copy's configuration seeds it.
+    property string sharedAurPackages: ""
+    property bool sharedAurPackagesPresent: false
+    readonly property string aurPackages: root.sharedAurPackagesPresent
+        ? root.sharedAurPackages
+        : String(Plasmoid.configuration.aurPackages || "")
+
     // The count the last notification was about, so polling the mirrors every
     // interval does not repeat the same notification.
     property int lastNotifiedCount: -1
@@ -89,7 +98,10 @@ PlasmoidItem {
         }
         return decodeURIComponent(path);
     }
+    // The watch list travels as one argument, so its spaces stay inside it.
+    readonly property string aurArgument: " --aur " + root.shellQuote(root.aurPackages)
     readonly property string checkCommand: "bash " + root.shellQuote(root.binDir + "check-updates")
+        + root.aurArgument
     readonly property string listCommand: root.checkCommand + " --local"
     readonly property string terminalInstallCommand: "bash " + root.shellQuote(root.binDir + "install-updates")
     readonly property string embeddedInstallCommand: "bash " + root.shellQuote(root.binDir + "upgrade-system")
@@ -430,6 +442,8 @@ PlasmoidItem {
         let installMode = -1;
         let snoozeMinutes = -2;
         let snoozeSince = 0;
+        let aurPackages = "";
+        let aurPackagesPresent = false;
         String(text === undefined ? "" : text).split("\n").forEach(function (line) {
             if (line.indexOf("useSystemTray=") === 0) {
                 useSystemTray = line.substring("useSystemTray=".length).trim() === "1";
@@ -444,12 +458,16 @@ PlasmoidItem {
                 snoozeMinutes = parseInt(line.substring("notifySnoozeMinutes=".length), 10);
             } else if (line.indexOf("notifySnoozeSince=") === 0) {
                 snoozeSince = parseInt(line.substring("notifySnoozeSince=".length), 10) || 0;
+            } else if (line.indexOf("aurPackages=") === 0) {
+                aurPackages = line.substring("aurPackages=".length);
+                aurPackagesPresent = true;
             }
         });
         root.applyTrayMode(useSystemTray);
         root.applySharedInterval(minutes);
         root.applySharedInstallMode(installMode);
         root.applySharedSnooze(snoozeMinutes, snoozeSince);
+        root.applySharedAurPackages(aurPackagesPresent, aurPackages);
     }
 
     function applyTrayMode(useSystemTray) {
@@ -529,6 +547,32 @@ PlasmoidItem {
         root.sharedSnoozeMinutes = minutes;
         root.sharedSnoozeSince = since;
         prefWriter.connectSource(root.prefCommand + " set-snooze " + minutes + " " + since);
+    }
+
+    function applySharedAurPackages(present, packages) {
+        if (!present) {
+            // A preference file written before the setting existed: let the
+            // panel copy seed it once, so both copies agree from then on.
+            if (!root.inSystemTray) {
+                root.storeAurPackages(String(Plasmoid.configuration.aurPackages || ""));
+            }
+            return;
+        }
+        root.sharedAurPackagesPresent = true;
+        root.sharedAurPackages = packages;
+        // Keep whichever settings page is open showing the value in use.
+        if (String(Plasmoid.configuration.aurPackages || "") !== packages) {
+            Plasmoid.configuration.aurPackages = packages;
+        }
+    }
+
+    function storeAurPackages(packages) {
+        if (root.sharedAurPackagesPresent && root.sharedAurPackages === packages) {
+            return;
+        }
+        root.sharedAurPackagesPresent = true;
+        root.sharedAurPackages = packages;
+        prefWriter.connectSource(root.prefCommand + " set-aur-packages " + root.shellQuote(packages));
     }
 
     function storeTrayMode(useSystemTray) {
@@ -733,6 +777,9 @@ PlasmoidItem {
         function onNotifySnoozeSinceChanged() {
             root.storeNotifySnooze(Number(Plasmoid.configuration.notifySnoozeMinutes) || 0,
                                    Number(Plasmoid.configuration.notifySnoozeSince) || 0);
+        }
+        function onAurPackagesChanged() {
+            root.storeAurPackages(String(Plasmoid.configuration.aurPackages || ""));
         }
     }
 

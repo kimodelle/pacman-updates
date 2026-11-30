@@ -12,6 +12,9 @@
 #   tray-mode get-snooze                    print "<minutes> <since>" for the notification mute
 #   tray-mode set-snooze <minutes> <since>  store it: 0 = notifications on, -1 = indefinitely,
 #                                           60/120/360/720/1440 = minutes
+#   tray-mode get-aur-packages              print the AUR watch list (empty when unset or empty)
+#   tray-mode set-aur-packages "<names>"    store the space-separated AUR watch list;
+#                                           an empty value turns the AUR check off
 #
 # The widget can run twice at once: once in the panel and once in the copy the
 # system tray creates for notification-area applets. Each copy has its own
@@ -26,6 +29,14 @@ CONFIG_FILE="$CONFIG_DIR/pacman-updatesrc"
 read_key() {
     if [ -r "$CONFIG_FILE" ]; then
         sed -n "s/^$1=//p" "$CONFIG_FILE" | head -n 1 | tr -d '[:space:]'
+    fi
+}
+
+# Like read_key, but keeps the spaces inside the value: the AUR watch list is
+# several names on one line.
+read_text_key() {
+    if [ -r "$CONFIG_FILE" ]; then
+        sed -n "s/^$1=//p" "$CONFIG_FILE" | head -n 1 | tr -d '\r'
     fi
 }
 
@@ -81,8 +92,31 @@ stored_snooze_since() {
     if has_snooze; then read_key notifySnoozeSince; fi
 }
 
+# Whether the file carries an AUR watch list at all; an empty value is a list
+# that was deliberately cleared (AUR checking off).
+has_aur_packages() {
+    [ -r "$CONFIG_FILE" ] && grep -q '^aurPackages=' "$CONFIG_FILE"
+}
+
+stored_aur_packages() {
+    if has_aur_packages; then read_text_key aurPackages; fi
+}
+
+# The watch list as write_file wants it: the plain value when the file has one,
+# the __unset__ marker when it does not (so other commands do not invent it).
+aur_packages_argument() {
+    if has_aur_packages; then
+        printf '%s' "$(stored_aur_packages)"
+    else
+        printf '%s' '__unset__'
+    fi
+}
+
 # write_file <useSystemTray true|false> <minutes or empty> [<embeddedInstall>] \
-#            [<snoozeMinutes>] [<snoozeSince>]
+#            [<snoozeMinutes>] [<snoozeSince>] [<aurPackages>]
+#
+# <aurPackages> is __unset__ when the file has no watch list yet; an empty
+# string stores an empty list, which turns the AUR check off.
 write_file() {
     mkdir -p "$CONFIG_DIR"
     tmp="$(mktemp "$CONFIG_FILE.XXXXXX")"
@@ -99,12 +133,15 @@ write_file() {
             printf 'notifySnoozeMinutes=%s\n' "$4"
             printf 'notifySnoozeSince=%s\n' "${5:-0}"
         fi
+        if [ "${6-__unset__}" != __unset__ ]; then
+            printf 'aurPackages=%s\n' "$6"
+        fi
     } >"$tmp"
     mv "$tmp" "$CONFIG_FILE"
 }
 
 usage() {
-    echo "usage: $0 read | get | set 0|1 | get-interval | set-interval 1-120 | get-install | set-install 0|1 | get-snooze | set-snooze <minutes> <since>" >&2
+    echo "usage: $0 read | get | set 0|1 | get-interval | set-interval 1-120 | get-install | set-install 0|1 | get-snooze | set-snooze <minutes> <since> | get-aur-packages | set-aur-packages \"<names>\"" >&2
     exit 2
 }
 
@@ -130,6 +167,9 @@ read)
         printf 'notifySnoozeMinutes=%s\n' "$(stored_snooze_minutes)"
         printf 'notifySnoozeSince=%s\n' "$(stored_snooze_since)"
     fi
+    if has_aur_packages; then
+        printf 'aurPackages=%s\n' "$(stored_aur_packages)"
+    fi
     ;;
 get)
     if [ "$(placement)" = true ]; then
@@ -145,7 +185,7 @@ set)
     *) usage ;;
     esac
     write_file "$value" "$(stored_interval)" "$(stored_install)" \
-        "$(stored_snooze_minutes)" "$(stored_snooze_since)"
+        "$(stored_snooze_minutes)" "$(stored_snooze_since)" "$(aur_packages_argument)"
     ;;
 get-interval)
     interval="$(stored_interval)"
@@ -161,7 +201,7 @@ set-interval)
         exit 2
     fi
     write_file "$(placement)" "$value" "$(stored_install)" \
-        "$(stored_snooze_minutes)" "$(stored_snooze_since)"
+        "$(stored_snooze_minutes)" "$(stored_snooze_since)" "$(aur_packages_argument)"
     ;;
 get-install)
     if [ "$(stored_install)" = true ]; then
@@ -177,7 +217,7 @@ set-install)
     *) usage ;;
     esac
     write_file "$(placement)" "$(stored_interval)" "$value" \
-        "$(stored_snooze_minutes)" "$(stored_snooze_since)"
+        "$(stored_snooze_minutes)" "$(stored_snooze_since)" "$(aur_packages_argument)"
     ;;
 get-snooze)
     if has_snooze; then
@@ -197,7 +237,21 @@ set-snooze)
     case "$since" in
     '' | *[!0-9]*) usage ;;
     esac
-    write_file "$(placement)" "$(stored_interval)" "$(stored_install)" "$minutes" "$since"
+    write_file "$(placement)" "$(stored_interval)" "$(stored_install)" "$minutes" "$since" \
+        "$(aur_packages_argument)"
+    ;;
+get-aur-packages)
+    printf '%s\n' "$(stored_aur_packages)"
+    ;;
+set-aur-packages)
+    value="${2-}"
+    case "$value" in
+    *$'\n'* | *$'\r'*) usage ;;
+    esac
+    # An empty value is stored as an empty list on purpose: it is how the AUR
+    # check is turned off, and unlike a missing key it must reach both copies.
+    write_file "$(placement)" "$(stored_interval)" "$(stored_install)" \
+        "$(stored_snooze_minutes)" "$(stored_snooze_since)" "$value"
     ;;
 *)
     usage
