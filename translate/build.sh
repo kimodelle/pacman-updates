@@ -105,6 +105,51 @@ check_catalog() {
     return 1
 }
 
+# msgfmt --check-format only looks at entries flagged c-format, and QML strings
+# are not flagged, so %1/%2 are checked here: a translation must use exactly the
+# placeholders of its English text, in the same order, none dropped, none added.
+check_placeholders() {
+    local po=$1
+
+    msgattrib --no-wrap "$po" | awk '
+        function tokens(s,   out, t) {
+            out = ""
+            while (match(s, /%([0-9]+|[sd])/)) {
+                t = substr(s, RSTART, RLENGTH)
+                out = out (out == "" ? "" : " ") t
+                s = substr(s, RSTART + RLENGTH)
+            }
+            return out
+        }
+        /^msgid "/ {
+            id = $0; sub(/^msgid "/, "", id); sub(/"$/, "", id); plural = ""; next
+        }
+        /^msgid_plural "/ {
+            plural = $0; sub(/^msgid_plural "/, "", plural); sub(/"$/, "", plural); next
+        }
+        /^msgstr "/ {
+            if (id == "") next            # the header has no placeholders
+            s = $0; sub(/^msgstr "/, "", s); sub(/"$/, "", s)
+            if (tokens(id) != tokens(s)) bad[++n] = id " -> " s
+            next
+        }
+        /^msgstr\[[0-9]+\] "/ {
+            idx = $0; sub(/^msgstr\[/, "", idx); sub(/\].*/, "", idx)
+            s = $0; sub(/^msgstr\[[0-9]+\] "/, "", s); sub(/"$/, "", s)
+            src = ((idx + 0) == 0 || plural == "") ? id : plural
+            if (tokens(src) != tokens(s)) bad[++n] = src " -> " s
+            next
+        }
+        END {
+            if (n) {
+                print "error: placeholders differ from the English text:" > "/dev/stderr"
+                for (i = 1; i <= n; i++) print "  " bad[i] > "/dev/stderr"
+                exit 1
+            }
+        }
+    '
+}
+
 if [ "$pot" = 1 ]; then
     extract
 fi
@@ -112,7 +157,7 @@ fi
 failed=0
 for po in "$ROOT"/translate/*.po; do
     lang="$(basename "$po" .po)"
-    if ! check_catalog "$po"; then
+    if ! check_catalog "$po" || ! check_placeholders "$po"; then
         failed=1
         continue
     fi

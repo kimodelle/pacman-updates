@@ -358,7 +358,9 @@ string out of the QML (`i18n()`) and the helpers (`gettext()`) into
 **fails** when a catalog has an untranslated or fuzzy message — including the ones
 `msgmerge` marks fuzzy after an English string changed — and names them, so a new
 string cannot reach a release with a catalog that silently lacks it; translate the
-listed entries and run it again. Adding a language is one new `.po` file and a run
+listed entries and run it again. It also fails when a translation drops, adds,
+doubles or reorders a `%1`/`%2`/`%s` placeholder, which `msgfmt --check-format`
+does not validate for QML strings. Adding a language is one new `.po` file and a run
 of the script: the compiled `.mo` is all the widget needs, and `./install.sh` (or a
 `.plasmoid` from `--bundle`) carries it along.
 
