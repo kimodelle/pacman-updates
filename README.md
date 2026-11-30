@@ -10,13 +10,67 @@ A Plasma 6 widget that keeps an eye on pacman and tells you when updates are wai
 
 ![The widget's icon on a panel bar and as a system tray item](screenshots/placements.png)
 
+## Install
+
+Download `io.github.pacman.updates-1.2.1.plasmoid` from the
+[v1.2.1 release](https://github.com/kimodelle/pacman-updates/releases/tag/v1.2.1)
+(later versions are on the [releases page](https://github.com/kimodelle/pacman-updates/releases))
+and install the file you saved:
+
+```sh
+kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.1.plasmoid
+plasmashell --replace &
+```
+
+Or from a checkout:
+
+```sh
+git clone https://github.com/kimodelle/pacman-updates.git
+cd pacman-updates
+./install.sh
+```
+
+This repository is itself the KPackage (`metadata.json` sits at the root), so a
+clone can be installed directly; no build step is involved.
+
+For one file to hand around or install on another machine, write a `.plasmoid`
+archive — the same files as one zip:
+
+```sh
+./install.sh --bundle ~/Downloads   # io.github.pacman.updates-1.2.1.plasmoid
+kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.1.plasmoid
+```
+
+That file is the whole widget: there is no package, no build step and no root
+involved, and installing the directory or the archive leaves the same thing under
+`~/.local/share/plasma/plasmoids/`. `--bundle` takes the directory to write into
+(the current one by default) and names the file after `KPlugin.Version` in
+`metadata.json`.
+
+Then right-click the panel → *Enter Edit Mode* → *Add Widgets* → search for
+**Pacman Updates**.
+
+The same script reinstalls after a source change:
+
+```sh
+./install.sh            # install or upgrade for the current user
+./install.sh --remove   # remove the widget again
+```
+
+Plasma caches applet QML, so restart it once after installing or upgrading if the
+panel still shows an old version:
+
+```sh
+plasmashell --replace &
+```
+
 ## About
 
 Pacman Updates is a Plasma 6 applet for pacman-based distributions — Arch, Artix,
 EndeavourOS, Manjaro etc. It checks for pending upgrades as your normal user
 and lists them in a resizable window.
 
-- **Developer and maintainer:** jBot
+- **Developer and maintainer:** kimodelle
 - **Version:** 1.2.1, tagged `v1.2.1`; see [CHANGELOG.md](CHANGELOG.md) and
   [Versioning](#versioning)
 - **License:** [GPL-3.0-or-later](LICENSE)
@@ -72,60 +126,6 @@ and lists them in a resizable window.
 - Optional: `fakeroot`, used for the unprivileged database sync when present.
 - `pacman-contrib` is **not** required, and neither is root: checking updates never
   needs privileges.
-
-## Install
-
-Download `io.github.pacman.updates-1.2.1.plasmoid` from the
-[v1.2.1 release](https://github.com/kimodelle/pacman-updates/releases/tag/v1.2.1)
-(later versions are on the [releases page](https://github.com/kimodelle/pacman-updates/releases))
-and install the file you saved:
-
-```sh
-kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.1.plasmoid
-plasmashell --replace &
-```
-
-Or from a checkout:
-
-```sh
-git clone https://github.com/kimodelle/pacman-updates.git
-cd pacman-updates
-./install.sh
-```
-
-This repository is itself the KPackage (`metadata.json` sits at the root), so a
-clone can be installed directly; no build step is involved.
-
-For one file to hand around or install on another machine, write a `.plasmoid`
-archive — the same files as one zip:
-
-```sh
-./install.sh --bundle ~/Downloads   # io.github.pacman.updates-1.2.1.plasmoid
-kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.1.plasmoid
-```
-
-That file is the whole widget: there is no package, no build step and no root
-involved, and installing the directory or the archive leaves the same thing under
-`~/.local/share/plasma/plasmoids/`. `--bundle` takes the directory to write into
-(the current one by default) and names the file after `KPlugin.Version` in
-`metadata.json`.
-
-Then right-click the panel → *Enter Edit Mode* → *Add Widgets* → search for
-**Pacman Updates**.
-
-The same script reinstalls after a source change:
-
-```sh
-./install.sh            # install or upgrade for the current user
-./install.sh --remove   # remove the widget again
-```
-
-Plasma caches applet QML, so restart it once after installing or upgrading if the
-panel still shows an old version:
-
-```sh
-plasmashell --replace &
-```
 
 ## Usage
 
