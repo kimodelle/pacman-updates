@@ -28,6 +28,23 @@ version() {
 build_catalogs() {
     # Rebuild and check before anything is copied: a stale catalog would quietly
     # fall back to English for the strings it lacks.
+    local missing=() tool
+    for tool in msgfmt msgattrib; do
+        command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+    done
+
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo "error: gettext is not installed (${missing[*]} not found), so the" >&2
+        echo "       translation catalogs cannot be rebuilt and checked before this" >&2
+        echo "       widget is installed or bundled." >&2
+        echo "       Install the gettext package — 'sudo pacman -S gettext' on" >&2
+        echo "       Artix/Arch — and run this again." >&2
+        echo "       The .plasmoid published on the releases page needs no build:" >&2
+        echo "       it ships its catalog, so 'kpackagetool6 -i <file>.plasmoid' is" >&2
+        echo "       all it takes, without gettext." >&2
+        return 1
+    fi
+
     "$ROOT/translate/build.sh" >&2
 }
 
