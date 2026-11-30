@@ -64,7 +64,7 @@ happens without a click.
 ## Install
 
 ```sh
-git clone https://github.com/jBot/pacman-updates.git
+git clone https://github.com/kimodelle/pacman-updates.git
 cd pacman-updates
 ./install.sh
 ```
