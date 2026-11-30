@@ -13,6 +13,7 @@
         "License": "GPL-3.0-or-later",
         "Name": "Pacman Updates",
         "Version": "1.0.0",
+        "Website": "https://github.com/kimodelle/pacman-updates",
         "EnabledByDefault": true
     },
     "X-Plasma-API-Minimum-Version": "6.0",
