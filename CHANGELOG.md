@@ -5,6 +5,15 @@ All notable changes to Pacman Updates are listed here. The project follows
 The number lives in `metadata.json` (`KPlugin.Version`) and in `PKGBUILD`
 (`pkgver`) and must match the newest entry below.
 
+## [1.1.1] - 2026-11-30
+
+### Fixed
+
+- `##PUPD-END` now counts the AUR lines too, so its number matches the package
+  lines printed above it and the total the window shows.
+- `screenshots/render-window.sh` sets the window's `repoCount` and `aurCount`, so
+  a regenerated README picture keeps an enabled *Install updates* button.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added
