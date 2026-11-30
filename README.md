@@ -1,6 +1,6 @@
 # Pacman Updates
 
-A Plasma 6 widget that keeps an eye on pacman and tells you when updates are waiting.
+A Plasma 6 widget that keeps an eye on pacman and tells you when updates are waiting. It can notify you about AUR updates without having an AUR helper or the AUR repository installed. It integrates with Brave from the AUR which exists to compile and install packages who only have pacman compatible releases in the AUR. I don't trust or use the AUR, but Brave Browser releases their Arch/Artix optimized package that way. You can add additional AUR packages to Brave from the AUR for the rare times you need and find a trustworthy package there. https://github.com/kimodelle/brave-aur-installer
 
 ![Plasma 6](https://img.shields.io/badge/Plasma-6-blue)
 ![Version](https://img.shields.io/badge/version-1.2.0-blue)
