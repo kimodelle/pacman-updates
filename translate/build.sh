@@ -7,9 +7,8 @@
 #
 # Plasma registers the catalogs in the applet package as the translation domain
 # plasma_applet_<plugin id>, so a widget keeps its translations inside itself:
-# contents/locale/<lang>/LC_MESSAGES/<domain>.mo. Needs gettext's xgettext,
-# msgfmt, msgmerge and msgattrib (--pot needs the first two of those plus
-# msgmerge).
+# contents/locale/<lang>/LC_MESSAGES/<domain>.mo. Building needs gettext's msgfmt
+# and msgattrib, --pot adds xgettext and msgmerge.
 #
 # The build fails when a catalog has an untranslated or fuzzy message, so a new
 # English string cannot end up in a release whose German catalog silently lacks
@@ -20,12 +19,33 @@ shopt -s nullglob
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-for tool in msgfmt msgattrib; do
-    if ! command -v "$tool" >/dev/null 2>&1; then
-        echo "error: $tool is required (gettext)" >&2
-        exit 1
+pot=0
+[ "${1:-}" = "--pot" ] && pot=1
+
+required=(msgfmt msgattrib)
+[ "$pot" = 1 ] && required+=(xgettext msgmerge)
+
+missing=()
+for tool in "${required[@]}"; do
+    command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+ done
+
+if [ ${#missing[@]} -gt 0 ]; then
+    if [ "$pot" = 1 ]; then
+        echo "error: gettext is not installed, so the strings cannot be re-extracted" >&2
+        echo "       from the sources and the translation catalogs cannot be built." >&2
+    else
+        echo "error: gettext is not installed, so the translation catalogs cannot" >&2
+        echo "       be built." >&2
     fi
-done
+    echo "       Missing: ${missing[*]}" >&2
+    echo "       Install the gettext package — 'sudo pacman -S gettext' on Artix/Arch —" >&2
+    echo "       and run this again." >&2
+    echo "       The build refuses a catalog with untranslated or fuzzy messages, so an" >&2
+    echo "       English string cannot reach a release without its translation; that" >&2
+    echo "       check, like the build itself, needs gettext." >&2
+    exit 1
+fi
 
 metadata() {
     sed -n "s/^[[:space:]]*\"$1\":[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" "$ROOT/metadata.json" | head -n 1
@@ -85,7 +105,7 @@ check_catalog() {
     return 1
 }
 
-if [ "${1:-}" = "--pot" ]; then
+if [ "$pot" = 1 ]; then
     extract
 fi
 
