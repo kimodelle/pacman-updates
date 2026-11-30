@@ -1,0 +1,17 @@
+# Qt QML bytecode and disk caches
+*.qmlc
+*.jsc
+
+# makepkg output
+pkg/
+src/
+*.pkg.tar.zst
+*.pkg.tar.xz
+*.pkg.tar.gz
+
+# Editor and desktop noise
+*.swp
+*~
+.idea/
+.vscode/
+.directory

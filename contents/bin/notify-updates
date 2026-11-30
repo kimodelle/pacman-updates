@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 jBot
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+#   notify-updates <summary> <body>
+#
+# Sends one desktop notification through the session's notification service.
+# There is no single portable client for that, so several are tried in turn:
+# libnotify's notify-send, then the raw D-Bus call with gdbus or busctl (always
+# present on a Plasma 6 system), then KDE's kdialog. A desktop without any of
+# them simply gets no notification; the widget stays functional either way.
+
+set -u
+
+summary="${1:-Pacman Updates}"
+body="${2:-}"
+
+if command -v notify-send >/dev/null 2>&1; then
+    if notify-send --app-name "Pacman Updates" --icon system-software-update \
+        "$summary" "$body" >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
+if command -v gdbus >/dev/null 2>&1; then
+    if gdbus call --session \
+        --dest org.freedesktop.Notifications \
+        --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify \
+        "Pacman Updates" 0 "system-software-update" \
+        "$summary" "$body" "@as []" "@a{sv} {}" 5000 >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
+if command -v busctl >/dev/null 2>&1; then
+    if busctl --user call org.freedesktop.Notifications \
+        /org/freedesktop/Notifications org.freedesktop.Notifications Notify \
+        susssasa{sv}i "Pacman Updates" 0 "system-software-update" \
+        "$summary" "$body" 0 0 5000 >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
+if command -v kdialog >/dev/null 2>&1; then
+    if kdialog --title "Pacman Updates" --passivepopup "$summary
+$body" 5 >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
+exit 1

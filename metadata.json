@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "jBot"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Checks pacman for package updates on a configurable interval (five minutes by default), lists them in a resizable window and installs them in a terminal or in that window.",
+        "Icon": "system-software-update",
+        "Id": "io.github.pacman.updates",
+        "License": "GPL-3.0-or-later",
+        "Name": "Pacman Updates",
+        "Version": "1.0.0",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "SystemServices"
+}

@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 jBot
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Lists pending pacman upgrades for the Pacman Updates applet.
+#
+# The result is a small line protocol read by contents/ui/main.qml:
+#
+#   ##PUPD-BEGIN
+#   ##PUPD-PKG<TAB>name<TAB>installed version<TAB>available version
+#   ##PUPD-ERR<TAB>message
+#   ##PUPD-END<TAB>count
+#
+# Checking does not need root: pacman downloads fresh sync databases into a
+# temporary dbpath while the system's installed package database is linked in
+# read-only, so nothing outside the temporary directory is touched.
+#
+# With --local the sync step is skipped and the installed database is queried
+# directly: no downloads, a few milliseconds, which is what the updates window
+# uses for its refresh while it is open.
+
+set -u
+
+readonly SYNC_TIMEOUT=${PACMAN_UPDATES_SYNC_TIMEOUT:-120}
+readonly QUERY_TIMEOUT=30
+
+LOCAL_ONLY=0
+case "${1:-}" in
+    "") ;;
+    --local) LOCAL_ONLY=1 ;;
+    *)
+        printf 'usage: %s [--local]\n' "${0##*/}" >&2
+        exit 2
+        ;;
+esac
+
+emit_begin() {
+    printf '##PUPD-BEGIN\n'
+}
+
+emit_end() {
+    printf '##PUPD-END\t%s\n' "$1"
+}
+
+fail() {
+    printf '##PUPD-ERR\t%s\n' "$1"
+    emit_end 0
+    exit 0
+}
+
+# Prints the output of "pacman -Qu" against freshly downloaded sync databases.
+# Returns nonzero when the databases could not be prepared at all.
+query_scratch_db() {
+    local tmp out rc
+    tmp=$(mktemp -d) || return 1
+    if [ ! -d /var/lib/pacman/local ] || ! ln -s /var/lib/pacman/local "$tmp/local" 2>/dev/null; then
+        rm -rf "$tmp"
+        return 1
+    fi
+    if command -v fakeroot >/dev/null 2>&1; then
+        timeout "$SYNC_TIMEOUT" fakeroot -- pacman -Sy --dbpath "$tmp" --logfile /dev/null --noconfirm >/dev/null 2>&1
+    else
+        timeout "$SYNC_TIMEOUT" pacman -Sy --dbpath "$tmp" --logfile /dev/null --noconfirm >/dev/null 2>&1
+    fi
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        rm -rf "$tmp"
+        return 1
+    fi
+    out=$(timeout "$QUERY_TIMEOUT" pacman -Qu --dbpath "$tmp" --logfile /dev/null 2>/dev/null)
+    rc=$?
+    rm -rf "$tmp"
+    case "$rc" in
+        0) printf '%s\n' "$out" ;;
+        1) : ;;
+        *) return 1 ;;
+    esac
+    return 0
+}
+
+# Turns one "pacman -Qu" line into a package line. pacman 6.1 and newer print
+# "name 1.0-1 -> 1.1-1"; older versions used "name: 1.0-1 -> 1.1-1".
+parse_upgrade() {
+    local line=$1 left right name installed available
+    case "$line" in
+        *'->'*) ;;
+        *) return 1 ;;
+    esac
+    left=${line%%->*}
+    right=${line#*->}
+    left=${left#"${left%%[![:space:]]*}"}
+    left=${left%"${left##*[![:space:]]}"}
+    right=${right#"${right%%[![:space:]]*}"}
+    right=${right%"${right##*[![:space:]]}"}
+    available=${right%%[[:space:]]*}
+    installed=${left##*[[:space:]]}
+    name=${left%[[:space:]]*}
+    name=${name%:}
+    if [ -z "$name" ] || [ -z "$installed" ] || [ -z "$available" ] || [ "$name" = "$installed" ]; then
+        return 1
+    fi
+    printf '##PUPD-PKG\t%s\t%s\t%s\n' "$name" "$installed" "$available"
+}
+
+if ! command -v pacman >/dev/null 2>&1; then
+    fail "pacman is not available on this system."
+fi
+
+if [ "$LOCAL_ONLY" -eq 1 ]; then
+    err=$(mktemp) || exit 2
+    list=$(timeout "$QUERY_TIMEOUT" pacman -Qu --logfile /dev/null 2>"$err")
+    rc=$?
+    # 1 with a clean stderr only means that nothing is upgradable; an error there
+    # means another process holds the database (an upgrade running in a terminal),
+    # and the caller should keep the list it already has.
+    if [ "$rc" -gt 1 ] || { [ "$rc" -eq 1 ] && [ -s "$err" ]; }; then
+        rm -f "$err"
+        exit 2
+    fi
+    rm -f "$err"
+else
+    list=$(query_scratch_db)
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        # Offline or a read-only database: fall back to the last synced database
+        # so the widget still reports something instead of an empty list.
+        list=$(timeout "$QUERY_TIMEOUT" pacman -Qu --logfile /dev/null 2>/dev/null)
+        rc=$?
+        if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
+            fail "Could not read pacman's package databases."
+        fi
+    fi
+fi
+
+if [ -z "$list" ]; then
+    emit_begin
+    emit_end 0
+    exit 0
+fi
+
+emit_begin
+count=0
+while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    parsed=$(parse_upgrade "$line") || continue
+    [ -n "$parsed" ] || continue
+    printf '%s\n' "$parsed"
+    count=$((count + 1))
+done <<<"$(printf '%s\n' "$list" | sort)"
+emit_end "$count"

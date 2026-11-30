@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 jBot
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Runs "pacman -Syu" with root rights and streams its output to the caller.
+# Used by the applet's "run the upgrade in the updates window" mode; the
+# terminal launcher (install-updates) is used otherwise.
+#
+# The administrator password is asked by the desktop's authentication agent
+# (polkit), so no terminal is involved. Because pacman has no terminal to ask
+# questions, --noconfirm answers its prompts with the defaults, and
+# --noprogressbar keeps the output to plain lines.
+#
+# pacman's stdio block-buffers when stdout is a pipe, which would deliver the
+# whole run in a few bursts (or one, for a short upgrade). stdbuf makes stdout
+# and stderr line-buffered so the widget's console fills as pacman works.
+
+set -u
+
+if ! command -v pacman >/dev/null 2>&1; then
+    printf 'pacman is not available on this system.\n' >&2
+    exit 1
+fi
+
+if ! command -v pkexec >/dev/null 2>&1; then
+    printf 'pkexec is missing; install polkit to authenticate graphically.\n' >&2
+    exit 125
+fi
+
+PACMAN="$(command -v pacman)"
+STDBUF="$(command -v stdbuf 2>/dev/null || true)"
+
+if [ -n "$STDBUF" ]; then
+    exec pkexec "$STDBUF" -oL -eL "$PACMAN" -Syu --noconfirm --noprogressbar 2>&1
+fi
+
+exec pkexec "$PACMAN" -Syu --noconfirm --noprogressbar 2>&1

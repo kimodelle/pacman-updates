@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 jBot
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Opens a terminal window running "sudo pacman -Syu" for the Pacman Updates
+# applet. sudo asks for the password inside that terminal; the window stays
+# open afterwards until Enter is pressed.
+
+set -u
+
+SELF=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")
+
+run_upgrade() {
+    sudo pacman -Syu
+    local status=$?
+    printf '\n'
+    if [ "$status" -eq 0 ]; then
+        printf 'All updates installed.\n'
+    else
+        printf 'pacman exited with status %s.\n' "$status"
+    fi
+    printf 'Press Enter to close this window...'
+    read -r _
+    exit "$status"
+}
+
+try_terminal() {
+    local term=$1
+    case "$term" in
+        konsole)        setsid -f konsole -e bash "$SELF" --run >/dev/null 2>&1 ;;
+        ptyxis)         setsid -f ptyxis -- bash "$SELF" --run >/dev/null 2>&1 ;;
+        kgx)            setsid -f kgx -- bash "$SELF" --run >/dev/null 2>&1 ;;
+        gnome-terminal) setsid -f gnome-terminal -- bash "$SELF" --run >/dev/null 2>&1 ;;
+        xfce4-terminal) setsid -f xfce4-terminal -x bash "$SELF" --run >/dev/null 2>&1 ;;
+        alacritty)      setsid -f alacritty -e bash "$SELF" --run >/dev/null 2>&1 ;;
+        kitty)          setsid -f kitty bash "$SELF" --run >/dev/null 2>&1 ;;
+        foot)           setsid -f foot bash "$SELF" --run >/dev/null 2>&1 ;;
+        wezterm)        setsid -f wezterm start -- bash "$SELF" --run >/dev/null 2>&1 ;;
+        xterm)          setsid -f xterm -e bash "$SELF" --run >/dev/null 2>&1 ;;
+        *)              return 1 ;;
+    esac
+}
+
+if [ "${1:-}" = "--run" ]; then
+    run_upgrade
+fi
+
+if ! command -v pacman >/dev/null 2>&1; then
+    printf 'pacman is not available on this system.\n' >&2
+    exit 1
+fi
+
+for term in konsole ptyxis kgx gnome-terminal xfce4-terminal alacritty kitty foot wezterm xterm; do
+    if command -v "$term" >/dev/null 2>&1; then
+        try_terminal "$term"
+        exit 0
+    fi
+done
+
+# Respect an explicitly configured terminal before giving up.
+if [ -n "${TERMINAL:-}" ] && command -v "$TERMINAL" >/dev/null 2>&1; then
+    if ! try_terminal "$(basename "$TERMINAL")"; then
+        setsid -f "$TERMINAL" -e bash "$SELF" --run >/dev/null 2>&1
+    fi
+    exit 0
+fi
+
+if command -v xdg-terminal-exec >/dev/null 2>&1; then
+    setsid -f xdg-terminal-exec bash "$SELF" --run >/dev/null 2>&1
+    exit 0
+fi
+
+printf 'Could not find a terminal emulator to run pacman in.\n' >&2
+exit 1

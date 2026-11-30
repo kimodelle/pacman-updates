@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to Pacman Updates are listed here. The project follows
+[Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`, tagged `vX.Y.Z`.
+The number lives in `metadata.json` (`KPlugin.Version`) and in `PKGBUILD`
+(`pkgver`) and must match the newest entry below.
+
+## [1.0.0] - 2026-11-30
+
+First public release.
+
+### Added
+
+- Plasma 6 panel applet that lists pending pacman upgrades and turns red while
+  they are waiting; it can also live in the notification area instead of the panel.
+- Resizable updates window with the installed and available version of every
+  package, a scrollbar for long lists, and a refresh every two seconds while it
+  is open (a local query, no downloads).
+- Two install modes: `sudo pacman -Syu` in the terminal, or inside the window
+  through `pkexec` with pacman's output streamed line by line and a warning
+  before it starts.
+- Fallback to the terminal install when `pkexec` is missing, the dialog is
+  dismissed or polkit refuses (exit codes 125–127), with the reason in the window.
+- Desktop notifications when the number of pending updates changes, plus a mute
+  for 1, 2, 6, 12 or 24 hours or indefinitely, available from the window's bell
+  button and from the settings page.
+- Settings for the check interval, placement and install mode, kept in one shared
+  file (`~/.config/pacman-updatesrc`) so the panel and tray copies agree.
+- `PKGBUILD` for building an Artix/Arch package, and a screenshot harness that
+  renders the window offscreen.

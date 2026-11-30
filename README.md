@@ -1,0 +1,313 @@
+# Pacman Updates
+
+A Plasma 6 widget that keeps an eye on pacman and tells you when updates are waiting.
+
+![Plasma 6](https://img.shields.io/badge/Plasma-6-blue)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)
+
+![The update window listing pending package updates](screenshots/updates-window.png)
+
+![The widget's icon on a panel bar and as a system tray item](screenshots/placements.png)
+
+## About
+
+Pacman Updates is a Plasma 6 applet for pacman-based distributions — Arch, Artix,
+EndeavourOS, Manjaro and friends. It checks for pending upgrades as your normal user
+and lists them in a resizable window, where they are installed with one button. Both
+halves are deliberately boring: checking never needs root, and installing never
+happens without a click.
+
+- **Developer and maintainer:** jBot
+- **Version:** 1.0.0, tagged `v1.0.0`; see [CHANGELOG.md](CHANGELOG.md) and
+  [Versioning](#versioning)
+- **License:** [GPL-3.0-or-later](LICENSE)
+- **Screenshots:** in [`screenshots/`](screenshots), drawn by the harness described
+  under [Files](#files)
+
+## What it does
+
+- **Checks for updates on an interval you choose** (five minutes by default, anything
+  from one minute to two hours) and once at start-up.
+- **The panel icon turns red** when package updates are available; otherwise it uses
+  the normal theme colour. The tooltip shows the number of updates, or that the
+  system is up to date, or the last check error.
+- **Clicking the icon opens a normal, resizable window** with the list of pending
+  packages (installed version → available version). The list gets a scrollbar on
+  the right as soon as it is longer than the window; drag the window edges to resize
+  it (480×480 by default, 320×240 minimum).
+- **"Install updates" runs `pacman -Syu`** in one of two ways you choose in the
+  settings (see [Installing updates](#installing-updates)): in your terminal, as
+  before, or inside the updates window itself, where the output is shown in a box and
+  the password is asked by the desktop's authentication dialog.
+- **Notifies you when updates appear**: a desktop notification is sent when the number of
+  pending updates changes (not on every poll), and it can be muted from the settings
+  for 1, 2, 6, 12 or 24 hours, or indefinitely.
+- **Optionally lives in the notification area** (the system tray) instead of the panel.
+
+## Requirements
+
+- Plasma 6 (developed and tested on plasmashell 6.8.3) with Qt 6.
+- pacman — Arch Linux, Artix, EndeavourOS, Manjaro and friends.
+- `bash`, `coreutils`/`util-linux` (`timeout`, `setsid`) and `kpackagetool6`
+  (from `kpackage`).
+- For the in-window install mode: `polkit` (`pkexec`) and a running polkit
+  authentication agent, which every Plasma desktop already starts
+  (`polkit-kde-agent`).
+- Notifications need a notification client: `notify-send` (libnotify), or `gdbus`/
+  `busctl` from the session, or `kdialog`. Plasma itself provides the notification
+  service, so one of them is normally available.
+- Optional: `fakeroot`, used for the unprivileged database sync when present.
+- `pacman-contrib` is **not** required, and neither is root: checking updates never
+  needs privileges.
+
+## Install
+
+```sh
+git clone https://github.com/jBot/pacman-updates.git
+cd pacman-updates
+./install.sh
+```
+
+This repository is itself the KPackage (`metadata.json` sits at the root), so a
+clone can be installed directly; no build step is involved.
+
+For a system-wide installation there is also a normal Artix/Arch package:
+
+```sh
+makepkg -f
+sudo pacman -U plasma6-applets-pacman-updates-*.pkg.tar.zst
+```
+
+The package installs the applet under `/usr/share/plasma/plasmoids/`. A copy in
+`~/.local/share/plasma/plasmoids/` from `./install.sh` takes precedence over it, so
+remove that one (`./install.sh --remove`) when switching between the two.
+
+Then right-click the panel → *Enter Edit Mode* → *Add Widgets* → search for
+**Pacman Updates**.
+
+The same script reinstalls after a source change:
+
+```sh
+./install.sh            # install or upgrade for the current user
+./install.sh --remove   # remove the widget again
+```
+
+Plasma caches applet QML, so restart it once after installing or upgrading if the
+panel still shows an old version:
+
+```sh
+plasmashell --replace &
+```
+
+## Usage
+
+- Hover the panel icon for the current count and the last check result.
+- When a check finds a different number of updates than before, a desktop
+  notification names the first few packages. The bell button in the bottom-right
+  corner of the window opens the pause choices, so notifications can be muted
+  without leaving the window (the same choices are in [Settings](#settings)).
+- Left-click to open the updates window. It lists every pending package with its
+  installed and available version, and shows the time of the last check.
+- **Install updates** runs `pacman -Syu`. By default it opens your terminal and
+  uses `sudo` there; with the in-window mode it runs in the window, shows pacman's
+  output below the package list and asks for the password through the desktop's
+  authentication dialog.
+- The check runs in the background on the configured interval, so the icon turns red
+  on its own when new packages appear.
+- While the updates window is open, its list refreshes every two seconds from the
+  installed package database (a local query, no downloads), so an upgrade running in
+  a terminal empties it as pacman installs, and packages installed some other way
+  disappear from it right away. A successful in-window upgrade clears the list
+  immediately and then asks what is still pending.
+
+## Settings
+
+Right-click the icon → *Configure Pacman Updates…* → **General**:
+
+- **Check for updates every:** 1 to 120 minutes, five by default. A new value applies
+  immediately; every check downloads fresh sync databases, so a very short interval
+  means more mirror traffic.
+- **Placement: Use the notification area instead of the panel** — the panel icon is
+  hidden and the widget lives in the system tray (it is listed under
+  *System Services* when configuring the notification area). The tray icon turns red
+  the same way.
+  - The tray runs a second copy of the widget, and every copy has its own applet
+    configuration. The placement, check-interval, install-mode and notification-mute
+    choices are therefore kept in one shared file, `~/.config/pacman-updatesrc`, that
+    both copies read; the settings write it for you and a change takes effect within a
+    few seconds without restarting plasmashell. This also makes those choices apply to
+    whichever copy is on screen, so they keep working after moving to the tray.
+  - To go back, untick the same box from the tray icon's *Configure* menu, or remove
+    `~/.config/pacman-updatesrc` and restart plasmashell.
+- **Notifications** — *On*, or muted for 1, 2, 6, 12 or 24 hours, or indefinitely.
+  The line under it says when notifications come back. A mute is a duration plus the
+  moment it was chosen, so it expires on its own; the choice is shared between the
+  panel and tray copies like the other settings.
+- **Installing: Run the upgrade inside the updates window** — off (the default), the
+  install button opens a terminal; on, pacman runs in the window. The text under the
+  checkbox says what changes; the short version is that a terminal lets pacman ask
+  questions, while the in-window run answers them with their defaults. Because of
+  that, the in-window run always shows a warning in the window first, with *Start
+  upgrade*, *Open in terminal* and *Cancel*.
+
+## How the check works
+
+`contents/bin/check-updates` does the work and prints a tiny line protocol that
+`main.qml` parses:
+
+1. It downloads fresh sync databases into a throw-away `mktemp -d` dbpath, with the
+   system's `/var/lib/pacman/local` symlinked in read-only, using
+   `fakeroot pacman -Sy` when available (falling back to plain `pacman -Sy`). Nothing
+   outside that temporary directory is written, which is why no root is needed —
+   the same idea as `checkupdates`.
+2. It then runs `pacman -Qu --dbpath <tmp>` against those databases.
+3. If the sync fails (offline, read-only mirror, timeout), it falls back to a plain
+   `pacman -Qu` against the last synced databases, so the widget still reports
+   something instead of an empty list.
+4. Both `name 1.0-1 -> 1.1-1` (pacman ≥ 6.1) and the older `name: 1.0-1 -> 1.1-1`
+   output are understood.
+
+`check-updates --local` skips step 1 and queries the installed database directly, so
+it needs no network and finishes in a fraction of a second. That is what the open
+window uses for its two-second refresh; if another process holds the database (an
+upgrade in a terminal), it exits quietly and the list stays as it was. A full check
+keeps running on the configured interval, since only a synced database can reveal a
+package that a mirror published after the last sync.
+
+When the widget is placed in the system tray, only the copy that is currently on
+screen runs the check, so the mirrors are contacted once per interval either way.
+
+Timeouts: 120 s for the sync (`PACMAN_UPDATES_SYNC_TIMEOUT` overrides it) and 30 s for
+the query. The widget itself gives up after 200 s and shows a timeout error.
+
+Nothing is ever upgraded automatically; installing is always the explicit button and
+always `pacman -Syu`.
+
+## Installing updates
+
+Two modes, chosen with **Installing: Run the upgrade inside the updates window** in
+the settings:
+
+**Off — in a terminal (default).** `contents/bin/install-updates` uses the first
+terminal it finds, in this order: `konsole`, `ptyxis`, `kgx`, `gnome-terminal`,
+`xfce4-terminal`, `alacritty`, `kitty`, `foot`, `wezterm`, `xterm`, then `$TERMINAL`,
+then `xdg-terminal-exec`, and runs `sudo pacman -Syu` in it. sudo asks for the
+password in that terminal, the window stays open until you press Enter, and pacman
+can ask its own questions (proceed, replace a package, pick a provider).
+
+**On — in the updates window.** `contents/bin/upgrade-system` runs
+`pkexec stdbuf -oL -eL pacman -Syu --noconfirm --noprogressbar`: the password is asked
+by the desktop's polkit authentication agent, and stdout/stderr are streamed into the
+box below the package list. pacman's stdio block-buffers when its output is a pipe,
+which would deliver the whole run at the end; `stdbuf` (from coreutils) forces line
+buffering so each line appears while the upgrade is running.
+
+Because there is no terminal, the install button first shows a warning in the window
+instead of starting: pacman's questions about replacing packages, choosing providers
+or removing conflicting packages are answered by `--noconfirm` with their defaults,
+and that cannot be undone after the fact. The warning offers *Start upgrade*, *Open
+in terminal* (the same transaction, done in a terminal where pacman can ask) and
+*Cancel*. There is no `pacman`-side middle ground: without `--noconfirm`, pacman
+returns "no" when stdin ends, which trips the final "Proceed with installation?"
+prompt and aborts every run, while provider prompts would still pick their default. There is no terminal, so pacman has nobody to ask; its
+questions are answered with their defaults by `--noconfirm`. This is the trade-off
+of the mode: fewer windows, but no chance to say no to a prompt. On success the
+widget clears the list at once and queries the local database for whatever did not
+go through, so installed packages vanish instead of lingering.
+
+If the in-window mode cannot authenticate — `pkexec` missing, the authentication
+dialog dismissed, or polkit refusing (exit codes 125–127) — the widget does not stop
+there: it says why in one line under the package list and opens the normal terminal
+install instead, so the upgrade is one Enter away rather than a dead end. The output
+box keeps what pkexec printed.
+
+## Files
+
+```
+metadata.json                     KPackage/applet metadata
+install.sh                        install / upgrade / remove for the current user
+PKGBUILD                          Artix/Arch package recipe (makepkg)
+CHANGELOG.md                      release notes and the version history
+contents/config/config.qml        settings page registration
+contents/config/main.xml          settings schema (useSystemTray, pollInterval)
+contents/ui/main.qml              polling, parsing, panel icon, placement
+contents/ui/UpdateWindow.qml      the resizable updates window
+contents/ui/configGeneral.qml     settings page
+contents/bin/check-updates        update check (line protocol; --local skips the sync)
+contents/bin/install-updates      terminal launcher for sudo pacman -Syu
+contents/bin/upgrade-system       in-window upgrade via pkexec (polkit password dialog)
+contents/bin/notify-updates       one desktop notification (notify-send/gdbus/busctl/kdialog)
+contents/bin/tray-mode            shared placement, interval and install-mode preferences
+screenshots/updates-window.png    the update window (README image)
+screenshots/placements.png        the icon on the panel and in the tray (README image)
+screenshots/render-window.sh      re-renders updates-window.png offscreen
+```
+
+`install.sh` packages only `metadata.json`, `contents/`, `README.md` and
+`LICENSE`; the screenshots and their harness stay in the repository.
+
+### Regenerating the window screenshot
+
+`bash screenshots/render-window.sh` draws `contents/ui/UpdateWindow.qml` with a
+handful of sample packages and writes `screenshots/updates-window.png`. The window
+is rendered by a separate process on Qt's offscreen platform, so nothing from the
+running desktop is captured; the harness only adds i18n stubs, the sample package
+list and a grab call to a temporary copy of the window. It needs Qt 6's `qml`
+runtime (`qt6-declarative`) and its offscreen plugin. Pass an output path as the
+first argument to write somewhere else, and edit the sample list inside the script
+if the picture should show different packages.
+
+`screenshots/placements.png` is not rendered by that script: the icon in it is a grab
+of the running applet's own compact representation (transparent background, no
+window), composited onto neutral bar strips drawn at composition time, so no part of
+a desktop is in the picture.
+
+## Versioning
+
+Versions are `MAJOR.MINOR.PATCH` ([Semantic Versioning](https://semver.org/)) and are
+tagged in git as `vX.Y.Z`. The number is kept in three places, which must agree with
+the newest entry in [CHANGELOG.md](CHANGELOG.md):
+
+- `metadata.json` — `KPlugin.Version`, what Plasma shows in the applet's *About*
+- `PKGBUILD` — `pkgver` and `pkgrel`
+- the version badge and *About* section of this README
+
+A release is: bump those, add a CHANGELOG entry, commit, `git tag -a vX.Y.Z`, then
+publish the tag as a GitHub release (the built `.pkg.tar.zst` can be attached to it).
+The panel icon's code and the helper scripts are one unit — the applet and its
+helpers always ship together, so there is nothing to version separately.
+
+## Troubleshooting
+
+- **No icon after installing.** Plasma only loads applet QML at start-up: run
+  `plasmashell --replace &`, then add the widget again. Check the installation with
+  `kpackagetool6 -t Plasma/Applet -s io.github.pacman.updates`.
+- **The icon stays in the theme colour.** Run `bash contents/bin/check-updates` by
+  hand: it should print `##PUPD-BEGIN`, one `##PUPD-PKG` line per package and
+  `##PUPD-END <count>`. A `##PUPD-ERR` line carries the message the widget shows.
+- **"Could not find a terminal emulator".** Install one of the terminals listed
+  above, or set `$TERMINAL` in the environment plasmashell starts in. Only the
+  terminal install mode needs one.
+- **No password dialog in the in-window mode.** `pkexec` needs a running polkit
+  authentication agent; Plasma starts `polkit-kde-agent` with the session. Check
+  that it is running, and that `pkexec` exists (`polkit` package). When it is
+  missing, or the dialog is dismissed or refused (exit codes 125–127), the widget
+  says why in one line and opens the terminal install instead.
+- **No notifications.** Run `bash contents/bin/notify-updates "Test" "body"`; it
+  exits non-zero when no client works. Check the Notifications setting is not muted,
+  and that the session has a notification service (`busctl --user list | grep
+  Notifications`).
+- **The check reports a timeout.** The first sync downloads databases; on a slow
+  mirror raise `PACMAN_UPDATES_SYNC_TIMEOUT` (seconds) in plasmashell's environment.
+
+## Development
+
+- QML is checked with `qmllint -I /usr/lib/qt6/qml contents/ui/*.qml contents/config/config.qml`.
+- Shell scripts are checked with `bash -n`.
+- After editing `contents/`, run `./install.sh` and restart plasmashell to reload the
+  applet.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE). Source files carry SPDX headers.
