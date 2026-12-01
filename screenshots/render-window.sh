@@ -18,8 +18,9 @@
 # The palette is pinned to Breeze Dark in a throwaway config directory instead
 # of being taken from the host: Plasma Components read the KDE colour scheme
 # while Kirigami falls back to the Qt palette, so a dark desktop used to draw
-# dark buttons on a light window. The palette needs the KDE platform theme
-# plugin (plasma-integration).
+# dark buttons on a light window. The pinning needs the KDE platform theme
+# plugin (plasma-integration); the script reads Kirigami's resulting palette
+# before rendering and stops if the pinning did not take.
 #
 # Needs Qt 6's qml runtime (qt6-declarative) and its offscreen platform plugin.
 # This script is a development tool: install.sh does not ship it.
@@ -188,19 +189,45 @@ EOF
     printf '[General]\nColorScheme=BreezeDark\nName=Breeze Dark\n'
 } >"$THEME/kdeglobals"
 
-PLUGINS=""
-if command -v qtpaths6 >/dev/null 2>&1; then
-    PLUGINS="$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null || true)"
-fi
-if [ -n "$PLUGINS" ] && [ ! -e "$PLUGINS/platformthemes/KDEPlasmaPlatformTheme6.so" ]; then
-    echo "error: the KDE platform theme plugin is missing (install plasma-integration)" >&2
-    exit 1
-fi
-
 ARGS=()
 if [ -n "$QML_IMPORT" ] && [ -d "$QML_IMPORT" ]; then
     ARGS+=(-I "$QML_IMPORT")
 fi
+
+# The pinning only works when the KDE platform theme plugin is installed, and a
+# missing one fails silently: Kirigami then keeps the Qt default palette and the
+# window is drawn light while the Plasma buttons stay dark. Rather than guess
+# where the plugin lives, read the palette Kirigami ends up with in the same
+# environment the render uses.
+cat >"$WORK/palette.qml" <<'QML'
+import QtQuick
+import org.kde.kirigami as Kirigami
+
+Window {
+    Component.onCompleted: {
+        console.log("PINNED_BACKGROUND=" + Kirigami.Theme.backgroundColor);
+        Qt.quit();
+    }
+}
+QML
+
+if ! ( cd "$WORK" && XDG_CONFIG_HOME="$THEME" QT_QPA_PLATFORMTHEME=kde \
+        QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+        timeout 60 "$QML_BIN" "${ARGS[@]}" palette.qml >palette.log 2>&1 ); then
+    echo "error: could not read the palette from the QML runtime:" >&2
+    cat "$WORK/palette.log" >&2
+    exit 1
+fi
+
+if ! grep -q 'PINNED_BACKGROUND=#202326' "$WORK/palette.log"; then
+    echo "error: the pinned Breeze Dark palette did not reach Kirigami, so the" >&2
+    echo "       render would mix a light window with dark Plasma buttons." >&2
+    echo "       The KDE platform theme plugin is most likely missing: install" >&2
+    echo "       plasma-integration, which provides it." >&2
+    cat "$WORK/palette.log" >&2
+    exit 1
+fi
+
 if ! ( cd "$WORK" && XDG_CONFIG_HOME="$THEME" QT_QPA_PLATFORMTHEME=kde \
         QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
         timeout 60 "$QML_BIN" "${ARGS[@]}" harness.qml >qml.log 2>&1 ); then
