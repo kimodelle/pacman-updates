@@ -7,13 +7,13 @@
             }
         ],
         "Category": "System Information",
-        "Description": "Checks pacman for package updates on a configurable interval (five minutes by default), lists them in a resizable window and installs them in a terminal or in that window.",
-        "Description[de]": "Prüft pacman in einem einstellbaren Intervall auf Paketaktualisierungen (standardmäßig alle fünf Minuten), listet sie in einem skalierbaren Fenster auf und installiert sie in einem Terminal oder in diesem Fenster.",
+        "Description": "Checks pacman for updates and installs them from a resizable window.",
+        "Description[de]": "Prüft pacman auf Aktualisierungen und installiert sie in einem skalierbaren Fenster.",
         "Icon": "system-software-update",
         "Id": "io.github.pacman.updates",
         "License": "GPL-3.0-or-later",
         "Name": "Pacman Updates",
-        "Version": "1.2.1",
+        "Version": "1.2.2",
         "Website": "https://github.com/kimodelle/pacman-updates",
         "EnabledByDefault": true
     },

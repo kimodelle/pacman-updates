@@ -29,7 +29,7 @@ build_catalogs() {
     # Rebuild and check before anything is copied: a stale catalog would quietly
     # fall back to English for the strings it lacks.
     local missing=() tool
-    for tool in msgfmt msgattrib; do
+    for tool in msgfmt msgattrib xgettext msgmerge; do
         command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
     done
 
@@ -67,6 +67,9 @@ bundle() {
         echo "error: $outdir is not a directory" >&2
         exit 2
     fi
+    # The archive is written from inside the staging directory, so a relative
+    # output directory would otherwise resolve there and be deleted with it.
+    outdir="$(cd "$outdir" && pwd)"
 
     stage="$(stage)" || exit 1
     out="$outdir/$PLUGIN_ID-$(version).plasmoid"

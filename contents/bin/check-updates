@@ -34,6 +34,12 @@
 # With --local the sync step is skipped and the installed database is queried
 # directly: no downloads, a few milliseconds, which is what the updates window
 # uses for its refresh while it is open.
+#
+# That query reads the system's own sync databases, which can be older than the
+# scratch copy a full check synced. --keep passes it one package the full check
+# found, as "name<TAB>installed<TAB>available", so a package a mirror published
+# since the last `pacman -Sy` does not disappear from the window: it keeps its
+# place while it is still installed at the version the full check saw.
 
 set -u
 
@@ -55,13 +61,16 @@ readonly AUR_RPC_URL=${PACMAN_UPDATES_AUR_URL:-https://aur.archlinux.org/rpc/v5/
 readonly INSTALLER_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/brave-aur-installer/packages.json
 
 usage() {
-    printf 'usage: %s [--local] [--aur "package ..."]\n' "${0##*/}" >&2
+    printf 'usage: %s [--local] [--aur "package ..."] [--keep "name<TAB>installed<TAB>available"]\n' "${0##*/}" >&2
 }
 
 LOCAL_ONLY=0
 # Space-separated package names the AUR is asked about; the applet passes its
 # watch list through --aur, and the default keeps a plain run useful.
 AUR_PACKAGES=brave-bin
+# Packages the last full check found, kept by a --local refresh as long as they
+# are still installed at the version that check reported.
+KEEP_ENTRIES=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --local) LOCAL_ONLY=1 ;;
@@ -71,6 +80,14 @@ while [ $# -gt 0 ]; do
                 exit 2
             fi
             AUR_PACKAGES=$2
+            shift
+            ;;
+        --keep)
+            if [ "$#" -lt 2 ]; then
+                usage
+                exit 2
+            fi
+            KEEP_ENTRIES+=("$2")
             shift
             ;;
         *)
@@ -252,6 +269,32 @@ else
             fail "$(gettext "Could not read pacman's package databases.")"
         fi
     fi
+fi
+
+# A kept entry is a package a full check saw. The query above reads the system's
+# own sync databases, which may predate the scratch copy that check synced, so a
+# package a mirror published since the last `pacman -Sy` is missing from its
+# answer although it is still pending. Such an entry stays listed while the
+# package is installed at the version the check reported; upgrading or removing
+# it drops the line. Entries the query already found are not repeated.
+if [ "$LOCAL_ONLY" -eq 1 ] && [ "${#KEEP_ENTRIES[@]}" -gt 0 ]; then
+    listed=$(printf '%s\n' "$list" | sed 's/:.*//' | awk '{print $1}')
+    for entry in "${KEEP_ENTRIES[@]}"; do
+        name=${entry%%$'\t'*}
+        rest=${entry#*$'\t'}
+        installed=${rest%%$'\t'*}
+        available=${rest#*$'\t'}
+        valid_aur_name "$name" || continue
+        [ -n "$installed" ] && [ -n "$available" ] || continue
+        if printf '%s\n' "$listed" | grep -qxF -- "$name"; then
+            continue
+        fi
+        if [ "$(pacman -Q "$name" 2>/dev/null | awk '{print $2}')" != "$installed" ]; then
+            continue
+        fi
+        list="${list:+$list$'\n'}$name: $installed -> $available"
+        listed+=$'\n'"$name"
+    done
 fi
 
 emit_begin

@@ -2,12 +2,13 @@
 # SPDX-FileCopyrightText: 2026 kimodelle
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-#   screenshots/render-window.sh [output.png]
+#   screenshots/render-window.sh [output.png] [--confirm]
 #
-# Renders contents/ui/UpdateWindow.qml into the README image
+# Renders contents/ui/UpdateWindow.qml into the README images
 # (screenshots/updates-window.png by default) with a handful of sample
-# packages. The window is drawn by a separate process on the offscreen
-# platform, so nothing from the running desktop is captured.
+# packages. --confirm renders the in-window upgrade warning instead. The window
+# is drawn by a separate process on the offscreen platform, so nothing from the
+# running desktop is captured.
 #
 # The window markup is used exactly as shipped. The harness appended to a
 # temporary copy only adds i18n stubs (ki18n is not available outside
@@ -23,7 +24,21 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WINDOW="$ROOT/contents/ui/UpdateWindow.qml"
-OUTPUT="${1:-$ROOT/screenshots/updates-window.png}"
+OUTPUT=""
+CONFIRM=0
+for arg in "$@"; do
+    case "$arg" in
+        --confirm) CONFIRM=1 ;;
+        *) OUTPUT=$arg ;;
+    esac
+done
+if [ -z "$OUTPUT" ]; then
+    if [ "$CONFIRM" = 1 ]; then
+        OUTPUT="$ROOT/screenshots/install-warning.png"
+    else
+        OUTPUT="$ROOT/screenshots/updates-window.png"
+    fi
+fi
 
 if [ ! -r "$WINDOW" ]; then
     echo "error: $WINDOW not found" >&2
@@ -127,6 +142,10 @@ fi
 QML
     tail -n +"$CLOSING_BRACE" "$WINDOW"
 } >"$HARNESS"
+
+if [ "$CONFIRM" = 1 ]; then
+    sed -i 's/win.repoCount = 8;/win.repoCount = 8;\n        win.confirmPending = true;/' "$HARNESS"
+fi
 
 ARGS=()
 if [ -n "$QML_IMPORT" ] && [ -d "$QML_IMPORT" ]; then

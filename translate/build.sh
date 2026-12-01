@@ -7,12 +7,14 @@
 #
 # Plasma registers the catalogs in the applet package as the translation domain
 # plasma_applet_<plugin id>, so a widget keeps its translations inside itself:
-# contents/locale/<lang>/LC_MESSAGES/<domain>.mo. Building needs gettext's msgfmt
-# and msgattrib, --pot adds xgettext and msgmerge.
+# contents/locale/<lang>/LC_MESSAGES/<domain>.mo. Building needs gettext's
+# msgfmt, msgattrib, xgettext and msgmerge; --pot also updates the committed POT
+# and catalogs.
 #
-# The build fails when a catalog has an untranslated or fuzzy message, so a new
-# English string cannot end up in a release whose German catalog silently lacks
-# it: extract with --pot, translate the new entries, then build again.
+# Every build extracts the current source strings into a temporary catalog and
+# merges it into a copy of each translation, so a new or changed English string
+# shows up as untranslated or fuzzy even when --pot was not used. The build fails
+# before compiling anything when a catalog has an untranslated or fuzzy message.
 
 set -euo pipefail
 shopt -s nullglob
@@ -21,9 +23,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 pot=0
 [ "${1:-}" = "--pot" ] && pot=1
+source_pot=""
 
-required=(msgfmt msgattrib)
-[ "$pot" = 1 ] && required+=(xgettext msgmerge)
+required=(msgfmt msgattrib xgettext msgmerge)
 
 missing=()
 for tool in "${required[@]}"; do
@@ -31,13 +33,8 @@ for tool in "${required[@]}"; do
  done
 
 if [ ${#missing[@]} -gt 0 ]; then
-    if [ "$pot" = 1 ]; then
-        echo "error: gettext is not installed, so the strings cannot be re-extracted" >&2
-        echo "       from the sources and the translation catalogs cannot be built." >&2
-    else
-        echo "error: gettext is not installed, so the translation catalogs cannot" >&2
-        echo "       be built." >&2
-    fi
+    echo "error: gettext is not installed, so the source strings cannot be" >&2
+    echo "       extracted and the translation catalogs cannot be built." >&2
     echo "       Missing: ${missing[*]}" >&2
     echo "       Install the gettext package — 'sudo pacman -S gettext' on Artix/Arch —" >&2
     echo "       and run this again." >&2
@@ -55,7 +52,8 @@ DOMAIN="plasma_applet_$(metadata Id)"
 POT="$ROOT/translate/$DOMAIN.pot"
 
 # QML strings go through i18n(), the helpers' through gettext() in the shell.
-extract() {
+extract_source() {
+    local out=$1
     local common=(
         --from-code=UTF-8
         --add-location=file
@@ -70,10 +68,14 @@ extract() {
         cd "$ROOT"
         xgettext "${common[@]}" --language=JavaScript \
             --keyword=i18n --keyword=i18nc:1c,2 --keyword=i18np:1,2 --keyword=i18ncp:1c,2,3 \
-            -o "$POT" contents/ui/*.qml contents/config/config.qml
+            -o "$out" contents/ui/*.qml contents/config/config.qml
         xgettext "${common[@]}" --language=Shell --keyword=gettext -j \
-            -o "$POT" contents/bin/*
+            -o "$out" contents/bin/*
     )
+}
+
+extract() {
+    extract_source "$POT"
 
     for po in "$ROOT"/translate/*.po; do
         msgmerge --quiet --update --backup=none "$po" "$POT"
@@ -85,7 +87,7 @@ extract() {
 # PO file does not translate, plus everything msgmerge flagged fuzzy because the
 # English source changed.
 check_catalog() {
-    local po=$1 pending
+    local po=$1 label="${2:-$1}" pending
 
     # msgattrib counts the header as untranslated, so msgid "" is dropped. Its
     # filters are exclusive, hence both runs: a fuzzy entry is not necessarily an
@@ -100,9 +102,25 @@ check_catalog() {
         return 0
     fi
 
-    echo "error: $(basename "$po") has untranslated or fuzzy messages:" >&2
+    echo "error: $(basename "$label") has untranslated or fuzzy messages:" >&2
     printf '%s\n' "$pending" | sed 's/^msgid /  /' >&2
     return 1
+}
+
+check_source() {
+    local po=$1 pot=$2 tmp_po
+
+    tmp_po="$(mktemp)"
+    cp "$po" "$tmp_po"
+    if ! msgmerge --quiet --update --backup=none "$tmp_po" "$pot"; then
+        rm -f "$tmp_po"
+        return 1
+    fi
+    if ! check_catalog "$tmp_po" "$po"; then
+        rm -f "$tmp_po"
+        return 1
+    fi
+    rm -f "$tmp_po"
 }
 
 # msgfmt --check-format only looks at entries flagged c-format, and QML strings
@@ -152,11 +170,19 @@ check_placeholders() {
 
 if [ "$pot" = 1 ]; then
     extract
+else
+    source_pot="$(mktemp)"
+    trap 'rm -f "$source_pot"' EXIT
+    extract_source "$source_pot"
 fi
 
 failed=0
 for po in "$ROOT"/translate/*.po; do
     lang="$(basename "$po" .po)"
+    if [ "$pot" = 0 ] && ! check_source "$po" "$source_pot"; then
+        failed=1
+        continue
+    fi
     if ! check_catalog "$po" || ! check_placeholders "$po"; then
         failed=1
         continue

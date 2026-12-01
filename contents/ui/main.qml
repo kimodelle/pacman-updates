@@ -160,6 +160,23 @@ PlasmoidItem {
     // A full check downloads fresh sync databases, far too much to repeat every
     // couple of seconds; localOnly queries the installed database instead, which
     // an upgrade has just written. That is what the open window uses.
+    //
+    // That quick query reads the system's own sync databases, which are older
+    // than the scratch copy a full check synced, so a package a mirror published
+    // since the last `pacman -Sy` is pending yet invisible to it. The packages
+    // the last full check found travel along, or such an update would vanish
+    // from the window right after it announced itself; check-updates keeps each
+    // one listed only while it is still installed at the version it reported.
+    function localCommand() {
+        let command = root.listCommand;
+        for (let i = 0; i < root.repoUpdates.length; ++i) {
+            const pkg = root.repoUpdates[i];
+            command += " --keep " + root.shellQuote(pkg.name + "\t" + pkg.oldVersion
+                + "\t" + pkg.newVersion);
+        }
+        return command;
+    }
+
     function checkForUpdates(localOnly) {
         // While pacman is running, a check would only fight it for the mirrors.
         if (root.checking || root.refreshing || root.hiddenCopy || root.installing) {
@@ -175,7 +192,7 @@ PlasmoidItem {
         root.sawEnd = false;
         root.checkBuffer = "";
         root.pendingUpdates = [];
-        root.activeCheckCommand = root.checkLocalOnly ? root.listCommand : root.checkCommand;
+        root.activeCheckCommand = root.checkLocalOnly ? root.localCommand() : root.checkCommand;
         checkSource.connectSource(root.activeCheckCommand);
     }
 

@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Pacman Updates 1.2.0\n"
+"Project-Id-Version: Pacman Updates 1.2.2\n"
 "Report-Msgid-Bugs-To: https://github.com/kimodelle/pacman-updates/issues\n"
 "POT-Creation-Date: 2026-11-30 05:37-0600\n"
-"PO-Revision-Date: 2026-11-30 05:05-0600\n"
+"PO-Revision-Date: 2026-12-01 00:00+0000\n"
 "Last-Translator: kimodelle\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -30,7 +30,7 @@ msgstr "Benachrichtigungen sind aus, bis Sie sie wieder einschalten."
 
 #: contents/ui/configGeneral.qml
 msgid "Notifications are off until %1."
-msgstr "Benachrichtigungen sind bis %1 aus."
+msgstr "Benachrichtigungen sind bis %1 ausgeschaltet."
 
 #: contents/ui/configGeneral.qml
 msgid "Check for updates every:"
@@ -71,7 +71,7 @@ msgstr ""
 "Auch sie werden beobachtet, ohne hier aufgeführt zu sein: Die "
 "Aktualisierungsprüfung liest die Paketliste von Brave aus dem AUR (~/.config/"
 "brave-aur-installer/packages.json), ohne es zu starten; das "
-"Aktualisierungsfenster bietet eine Schaltfläche, die es für sie öffnet."
+"Aktualisierungsfenster bietet eine Schaltfläche, die Brave für sie öffnet."
 
 #: contents/ui/configGeneral.qml
 msgid "Notifications:"
@@ -121,11 +121,11 @@ msgid ""
 msgstr ""
 "Das Symbol in der Kontrollleiste ist ausgeblendet und das Miniprogramm "
 "befindet sich im Systemabschnitt: dort unter dem Pfeil, solange das System "
-"aktuell ist, und sichtbar, solange Aktualisierungen warten."
+"auf dem neuesten Stand ist, und sichtbar, solange Aktualisierungen ausstehen."
 
 #: contents/ui/configGeneral.qml
 msgid "Installing:"
-msgstr "Installieren:"
+msgstr "Installation:"
 
 #: contents/ui/configGeneral.qml
 msgid "Run the upgrade inside the updates window"
@@ -147,8 +147,8 @@ msgstr ""
 "wählen).\n"
 "An: pacman läuft im Aktualisierungsfenster; seine Ausgabe erscheint dort in "
 "einem Ausgabefeld. Das Passwort fragt der Anmeldedialog der Arbeitsfläche "
-"ab. Ohne Terminal kann pacman nichts fragen, daher werden seine Fragen mit "
-"den Standardantworten beantwortet."
+"ab. Ohne Terminal kann pacman keine Rückfragen stellen; daher werden seine "
+"Fragen mit den Standardantworten beantwortet."
 
 #: contents/ui/main.qml
 msgid "Pacman Updates"
@@ -156,7 +156,7 @@ msgstr "Pacman Updates"
 
 #: contents/ui/main.qml contents/ui/UpdateWindow.qml
 msgid "Checking for updates…"
-msgstr "Suche nach Aktualisierungen …"
+msgstr "Suche nach Aktualisierungen…"
 
 #: contents/ui/main.qml
 msgid "Could not check for updates"
@@ -170,7 +170,7 @@ msgstr[1] "%1 Paketaktualisierungen verfügbar"
 
 #: contents/ui/main.qml contents/ui/UpdateWindow.qml
 msgid "System is up to date"
-msgstr "Das System ist aktuell"
+msgstr "Das System ist auf dem neuesten Stand"
 
 #: contents/ui/main.qml
 msgid "Could not check for updates (exit code %1)."
@@ -182,15 +182,15 @@ msgstr "%1 und %2 weitere"
 
 #: contents/ui/main.qml
 msgid "Waiting for the administrator password…"
-msgstr "Warte auf das Administratorpasswort …"
+msgstr "Warten auf das Administratorpasswort…"
 
 #: contents/ui/main.qml
 msgid "pacman is running in the terminal window…"
-msgstr "pacman läuft im Terminalfenster …"
+msgstr "pacman läuft im Terminalfenster…"
 
 #: contents/ui/main.qml
 msgid "Installing updates…"
-msgstr "Aktualisierungen werden installiert …"
+msgstr "Aktualisierungen werden installiert…"
 
 #: contents/ui/main.qml
 msgid "System updates installed. AUR packages need to be built separately."
@@ -279,7 +279,7 @@ msgstr "AUR-Pakete aktualisieren"
 
 #: contents/ui/UpdateWindow.qml
 msgid "Open Brave from the AUR, which builds and installs them"
-msgstr "Öffnet Brave aus dem AUR, das die Pakete baut und installiert"
+msgstr "Brave aus dem AUR öffnen, das die Pakete baut und installiert"
 
 #: contents/ui/UpdateWindow.qml
 msgid ""
@@ -288,9 +288,11 @@ msgid ""
 "conflicting packages are answered with their defaults. If this upgrade needs "
 "one of those decisions, run it in a terminal instead."
 msgstr ""
-"Diese Aktualisierung läuft ohne Terminal, daher kann pacman nichts fragen: "
-"Fragen zum Ersetzen von Paketen, zur Wahl eines Anbieters oder zum Entfernen "
-"in Konflikt stehender Pakete werden mit den Standardantworten beantwortet. "
+"Diese Aktualisierung läuft ohne Terminal, daher kann pacman keine Rückfragen "
+"stellen: Fragen zum Ersetzen von Paketen, zur Wahl eines Anbieters oder zum "
+"Entfernen "
+"miteinander in Konflikt stehender Pakete werden mit den Standardantworten "
+"beantwortet. "
 "Wenn diese Aktualisierung eine solche Entscheidung erfordert, führen Sie sie "
 "stattdessen in einem Terminal aus."
 
@@ -341,7 +343,7 @@ msgstr "pacman wurde mit Status %s beendet."
 
 #: contents/bin/install-updates
 msgid "Press Enter to close this window..."
-msgstr "Eingabetaste drücken, um dieses Fenster zu schließen …"
+msgstr "Eingabetaste drücken, um dieses Fenster zu schließen…"
 
 #: contents/bin/install-updates
 msgid "Could not find a terminal emulator to run pacman in."
