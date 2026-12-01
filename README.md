@@ -1,8 +1,8 @@
 # Pacman Updates
 
 A Plasma 6 applet for pacman systems. It checks for updates, lists them in a
-window and installs them, and can watch AUR packages, including
-[Brave from the AUR](https://github.com/kimodelle/brave-aur-installer).
+window and installs them, and can watch AUR packages, integrating with
+[Brave from the AUR](https://github.com/kimodelle/brave-aur-installer), which exists for the rare times you want a package from the AUR but refuse to install an AUR helper or enable the repository.
 
 ![Plasma 6](https://img.shields.io/badge/Plasma-6-blue)
 ![Version](https://img.shields.io/badge/version-1.2.2-blue)
