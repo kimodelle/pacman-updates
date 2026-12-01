@@ -15,6 +15,12 @@
 # plasmashell), the sample package list, and the grab call. Edit the sample
 # list below when the picture should show something else.
 #
+# The palette is pinned to Breeze Dark in a throwaway config directory instead
+# of being taken from the host: Plasma Components read the KDE colour scheme
+# while Kirigami falls back to the Qt palette, so a dark desktop used to draw
+# dark buttons on a light window. The palette needs the KDE platform theme
+# plugin (plasma-integration).
+#
 # Needs Qt 6's qml runtime (qt6-declarative) and its offscreen platform plugin.
 # This script is a development tool: install.sh does not ship it.
 #
@@ -147,11 +153,56 @@ if [ "$CONFIRM" = 1 ]; then
     sed -i 's/win.repoCount = 8;/win.repoCount = 8;\n        win.confirmPending = true;/' "$HARNESS"
 fi
 
+# Both halves of the theme read the same pinned file: the Plasma style takes
+# its controls from the KDE colour scheme, Kirigami from the palette the KDE
+# platform theme builds out of it.
+THEME="$WORK/config"
+mkdir -p "$THEME"
+
+scheme_group() {
+    cat <<EOF
+[Colors:$1]
+BackgroundNormal=$2
+BackgroundAlternate=$3
+ForegroundNormal=252,252,252
+ForegroundActive=61,174,233
+ForegroundInactive=161,169,177
+ForegroundLink=29,153,243
+ForegroundVisited=155,89,182
+ForegroundNegative=218,68,83
+ForegroundNeutral=246,116,0
+ForegroundPositive=39,174,96
+DecorationFocus=61,174,233
+DecorationHover=61,174,233
+EOF
+}
+
+{
+    scheme_group Window 32,35,38 41,44,48
+    scheme_group View 20,22,24 29,31,34
+    scheme_group Button 41,44,48 30,87,116
+    scheme_group Selection 61,174,233 30,87,116
+    scheme_group Tooltip 41,44,48 32,35,38
+    scheme_group Complementary 32,35,38 30,87,116
+    scheme_group Header 41,44,48 32,35,38
+    printf '[General]\nColorScheme=BreezeDark\nName=Breeze Dark\n'
+} >"$THEME/kdeglobals"
+
+PLUGINS=""
+if command -v qtpaths6 >/dev/null 2>&1; then
+    PLUGINS="$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null || true)"
+fi
+if [ -n "$PLUGINS" ] && [ ! -e "$PLUGINS/platformthemes/KDEPlasmaPlatformTheme6.so" ]; then
+    echo "error: the KDE platform theme plugin is missing (install plasma-integration)" >&2
+    exit 1
+fi
+
 ARGS=()
 if [ -n "$QML_IMPORT" ] && [ -d "$QML_IMPORT" ]; then
     ARGS+=(-I "$QML_IMPORT")
 fi
-if ! ( cd "$WORK" && QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+if ! ( cd "$WORK" && XDG_CONFIG_HOME="$THEME" QT_QPA_PLATFORMTHEME=kde \
+        QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
         timeout 60 "$QML_BIN" "${ARGS[@]}" harness.qml >qml.log 2>&1 ); then
     echo "error: the offscreen render failed:" >&2
     cat "$WORK/qml.log" >&2
