@@ -40,6 +40,15 @@
 # found, as "name<TAB>installed<TAB>available", so a package a mirror published
 # since the last `pacman -Sy` does not disappear from the window: it keeps its
 # place while it is still installed at the version the full check saw.
+#
+# --keep-aur does the same for an AUR line. The AUR needs a web request, which
+# only a full check makes, so a local refresh cannot ask it again; it is given
+# the AUR lines the full check reported instead and reprints each one while the
+# AUR version it knows is still newer than what is installed. Installing an AUR
+# package writes its version into the installed database, so an update done in
+# "Brave from the AUR" drops its line at the next refresh instead of lingering
+# until the next full check, while a build that is still behind keeps its place
+# with the version that is now installed.
 
 set -u
 
@@ -61,7 +70,7 @@ readonly AUR_RPC_URL=${PACMAN_UPDATES_AUR_URL:-https://aur.archlinux.org/rpc/v5/
 readonly INSTALLER_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/brave-aur-installer/packages.json
 
 usage() {
-    printf 'usage: %s [--local] [--aur "package ..."] [--keep "name<TAB>installed<TAB>available"]\n' "${0##*/}" >&2
+    printf 'usage: %s [--local] [--aur "package ..."] [--keep "name<TAB>installed<TAB>available"] [--keep-aur "name<TAB>installed<TAB>available"]\n' "${0##*/}" >&2
 }
 
 LOCAL_ONLY=0
@@ -71,6 +80,9 @@ AUR_PACKAGES=brave-bin
 # Packages the last full check found, kept by a --local refresh as long as they
 # are still installed at the version that check reported.
 KEEP_ENTRIES=()
+# AUR lines from the last full check, reprinted by a --local refresh while the
+# package is still installed at the version that check reported.
+KEEP_AUR_ENTRIES=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --local) LOCAL_ONLY=1 ;;
@@ -88,6 +100,14 @@ while [ $# -gt 0 ]; do
                 exit 2
             fi
             KEEP_ENTRIES+=("$2")
+            shift
+            ;;
+        --keep-aur)
+            if [ "$#" -lt 2 ]; then
+                usage
+                exit 2
+            fi
+            KEEP_AUR_ENTRIES+=("$2")
             shift
             ;;
         *)
@@ -307,6 +327,35 @@ if [ -n "$list" ]; then
         printf '%s\n' "$parsed"
         count=$((count + 1))
     done <<<"$(printf '%s\n' "$list" | sort)"
+fi
+
+# A local refresh cannot ask the AUR, but it can read the installed versions
+# pacman just wrote: each AUR line the full check reported is reprinted while the
+# package still sits at that version, so an AUR package that was built and
+# installed in the meantime leaves the list at once.
+if [ "$LOCAL_ONLY" -eq 1 ] && [ "${#KEEP_AUR_ENTRIES[@]}" -gt 0 ]; then
+    kept_aur=""
+    for entry in "${KEEP_AUR_ENTRIES[@]}"; do
+        name=${entry%%$'\t'*}
+        rest=${entry#*$'\t'}
+        available=${rest#*$'\t'}
+        valid_aur_name "$name" || continue
+        [ -n "$available" ] || continue
+        current=$(pacman -Q "$name" 2>/dev/null | awk '{print $2}')
+        [ -n "$current" ] || continue
+        # Nothing is pending once what is installed has reached the version the
+        # AUR offered; a rebuild that is still older stays listed.
+        if command -v vercmp >/dev/null 2>&1; then
+            [ "$(vercmp "$available" "$current" 2>/dev/null)" -gt 0 ] 2>/dev/null || continue
+        else
+            [ "$available" != "$current" ] || continue
+        fi
+        kept_aur+="##PUPD-AUR"$'\t'"$name"$'\t'"$current"$'\t'"$available"$'\n'
+    done
+    if [ -n "$kept_aur" ]; then
+        printf '%s' "$kept_aur" | sort
+        count=$((count + $(printf '%s' "$kept_aur" | grep -c '^##PUPD-AUR')))
+    fi
 fi
 
 # Asking the AUR costs one web request, so only a full check does it: the

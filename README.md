@@ -5,7 +5,7 @@ window and installs them, and can watch AUR packages, integrating with
 [Brave from the AUR](https://github.com/kimodelle/brave-aur-installer), which exists for the rare times you want a package from the AUR but refuse to install an AUR helper or enable the repository.
 
 ![Plasma 6](https://img.shields.io/badge/Plasma-6-blue)
-![Version](https://img.shields.io/badge/version-1.2.2-blue)
+![Version](https://img.shields.io/badge/version-1.2.3-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)
 
 ![The updates window](screenshots/updates-window.png)
@@ -16,11 +16,11 @@ window and installs them, and can watch AUR packages, integrating with
 
 ## Install
 
-Download `io.github.pacman.updates-1.2.2.plasmoid` from
+Download `io.github.pacman.updates-1.2.3.plasmoid` from
 [Releases](https://github.com/kimodelle/pacman-updates/releases/latest), then:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.2.plasmoid
+kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.3.plasmoid
 plasmashell --replace &
 ```
 

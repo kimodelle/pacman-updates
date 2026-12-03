@@ -30,7 +30,8 @@ PlasmoidItem {
 
     // pacman packages and AUR packages are kept apart: "Install updates" runs
     // pacman and cannot touch an AUR package, and the two-second refresh only
-    // asks pacman, so the AUR entries have to survive it.
+    // asks pacman, so the AUR entries are handed back to it (--keep-aur) and
+    // only survive while their package is still installed as reported.
     property var repoUpdates: []
     property var aurUpdates: []
     property var pendingUpdates: []
@@ -174,6 +175,16 @@ PlasmoidItem {
             command += " --keep " + root.shellQuote(pkg.name + "\t" + pkg.oldVersion
                 + "\t" + pkg.newVersion);
         }
+        // The AUR is only asked by a full check, so the refresh is given the AUR
+        // lines it must keep: the helper reprints each one while the AUR version
+        // it knows is still newer than what is installed, which is how a package
+        // built and installed here ("Update AUR packages") drops out within a
+        // second or two instead of waiting for the next full check.
+        for (let j = 0; j < root.aurUpdates.length; ++j) {
+            const aur = root.aurUpdates[j];
+            command += " --keep-aur " + root.shellQuote(aur.name + "\t" + aur.oldVersion
+                + "\t" + aur.newVersion);
+        }
         return command;
     }
 
@@ -251,10 +262,11 @@ PlasmoidItem {
             root.sawEnd = true;
             root.repoUpdates = root.pendingUpdates;
             root.pendingUpdates = [];
-            // Only a full check says something about the sync databases, and
-            // only it asks the AUR; a local query must leave that list alone.
+            // A local refresh reports the AUR lines it was told to keep, so an
+            // AUR package that was just built and installed here leaves the list
+            // at once; only a full check has something new to say about them.
+            root.aurUpdates = root.pendingAur;
             if (!root.checkLocalOnly) {
-                root.aurUpdates = root.pendingAur;
                 root.lastChecked = new Date();
             }
             root.pendingAur = [];

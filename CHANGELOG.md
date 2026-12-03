@@ -4,6 +4,17 @@ Pacman Updates follows [Semantic Versioning](https://semver.org/). Versions are
 tagged `vX.Y.Z`; `KPlugin.Version`, the README badge and the newest entry below
 must agree.
 
+## [1.2.3] - 2026-12-03
+
+### Fixed
+
+- An AUR package leaves the open window once it is installed, instead of
+  staying listed until the next full check.
+
+### Added
+
+- `tests/test-keep-aur.sh`, a regression test for the AUR refresh.
+
 ## [1.2.2] - 2026-12-01
 
 ### Fixed

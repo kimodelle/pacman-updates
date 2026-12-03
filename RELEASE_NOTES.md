@@ -1,10 +1,7 @@
-# Pacman Updates 1.2.2
+# Pacman Updates 1.2.3
 
-- Newly published updates stay visible in the open window.
-- Translations are validated before installing or bundling.
-- Relative `./install.sh --bundle` paths are resolved, and the translation guard
-  has a regression test.
+- AUR packages leave the updates window once they are installed.
 
 ```sh
-kpackagetool6 -t Plasma/Applet -i io.github.pacman.updates-1.2.2.plasmoid
+kpackagetool6 -t Plasma/Applet -i io.github.pacman.updates-1.2.3.plasmoid
 ```
