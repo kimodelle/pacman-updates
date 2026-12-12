@@ -4,6 +4,20 @@ Pacman Updates follows [Semantic Versioning](https://semver.org/). Versions are
 tagged `vX.Y.Z`; `KPlugin.Version`, the README badge and the newest entry below
 must agree.
 
+## [1.2.4] - 2026-12-12
+
+### Fixed
+
+- **Install updates** stays at the right edge of the window, even when no
+  status message is shown; before, it started at the left and moved right.
+
+### Changed
+
+- The open window asks the AUR every two seconds with `--aur-only`, so an AUR
+  package appears or leaves within a moment. `--keep-aur` is removed.
+- `tests/test-keep-aur.sh` becomes `tests/test-local-refresh.sh`, which covers
+  both halves of the refresh.
+
 ## [1.2.3] - 2026-12-03
 
 ### Fixed

@@ -29,12 +29,14 @@ PlasmoidItem {
     readonly property color alertColor: "#da4453"
 
     // pacman packages and AUR packages are kept apart: "Install updates" runs
-    // pacman and cannot touch an AUR package, and the two-second refresh only
-    // asks pacman, so the AUR entries are handed back to it (--keep-aur) and
-    // only survive while their package is still installed as reported.
+    // pacman and cannot touch an AUR package, so the two-second refresh updates
+    // only the pacman list, and the AUR entries change only when the AUR answers:
+    // on the tick's follow-up query or in a full check.
     property var repoUpdates: []
     property var aurUpdates: []
     property var pendingUpdates: []
+    // AUR lines of the full check in flight; the follow-up AUR query keeps its
+    // own accumulator below, because the two requests can overlap.
     property var pendingAur: []
     readonly property var updates: root.repoUpdates.concat(root.aurUpdates)
     readonly property int repoCount: root.repoUpdates.length
@@ -113,6 +115,20 @@ PlasmoidItem {
     readonly property string aurInstallerCommand: "bash " + root.shellQuote(root.binDir + "open-aur-installer")
     property bool aurInstallerAvailable: false
 
+    // The AUR side has its own refresh while the window is open: one small web
+    // request that also re-reads the list kept by "Brave from the AUR", so a
+    // package installed (or just added) there is reflected in a couple of
+    // seconds instead of waiting for the next full check.
+    readonly property string aurRefreshCommand: root.checkCommand + " --aur-only"
+    property bool aurRefreshing: false
+    // The command actually connected, so a changed watch list cannot leave the
+    // old source connected when this one ends.
+    property string activeAurCommand: ""
+    property bool sawAurEnd: false
+    property string aurBuffer: ""
+    // AUR lines of the in-flight --aur-only answer, apart from a full check's.
+    property var pendingAurRefresh: []
+
     preferredRepresentation: compactRepresentation
 
     // The system tray runs its own copy of this applet and every copy has its
@@ -175,17 +191,88 @@ PlasmoidItem {
             command += " --keep " + root.shellQuote(pkg.name + "\t" + pkg.oldVersion
                 + "\t" + pkg.newVersion);
         }
-        // The AUR is only asked by a full check, so the refresh is given the AUR
-        // lines it must keep: the helper reprints each one while the AUR version
-        // it knows is still newer than what is installed, which is how a package
-        // built and installed here ("Update AUR packages") drops out within a
-        // second or two instead of waiting for the next full check.
-        for (let j = 0; j < root.aurUpdates.length; ++j) {
-            const aur = root.aurUpdates[j];
-            command += " --keep-aur " + root.shellQuote(aur.name + "\t" + aur.oldVersion
-                + "\t" + aur.newVersion);
-        }
         return command;
+    }
+
+    // --aur-only answers just the AUR question, which is what this repeats. The
+    // quick refresh starts it once that one has finished, so the AUR answer is
+    // the only thing that writes aurUpdates while the window is open.
+    function refreshAur() {
+        if (root.aurRefreshing || root.checking || root.installing || root.hiddenCopy) {
+            return;
+        }
+        root.aurRefreshing = true;
+        root.sawAurEnd = false;
+        root.aurBuffer = "";
+        root.pendingAurRefresh = [];
+        aurTimeout.restart();
+        root.activeAurCommand = root.aurRefreshCommand;
+        aurSource.connectSource(root.activeAurCommand);
+    }
+
+    function consumeAurOutput(text) {
+        root.aurBuffer += text;
+        let newline = root.aurBuffer.indexOf("\n");
+        while (newline >= 0) {
+            const line = root.aurBuffer.substring(0, newline);
+            root.aurBuffer = root.aurBuffer.substring(newline + 1);
+            root.handleAurLine(line);
+            newline = root.aurBuffer.indexOf("\n");
+        }
+    }
+
+    // The record both AUR answers produce: the helper prints the same line for
+    // a full check and for --aur-only.
+    function aurRecord(parts) {
+        return {
+            name: parts[1],
+            oldVersion: parts[2],
+            newVersion: parts[3],
+            source: "aur"
+        };
+    }
+
+    // The only place aurUpdates is written. Both callers hand it an AUR answer:
+    // the full check's own query, or the follow-up --aur-only. A local refresh
+    // never gets here, so its END cannot change or empty the AUR lines.
+    function applyAurAnswer(list) {
+        root.aurUpdates = list;
+    }
+
+    function handleAurLine(line) {
+        if (line.indexOf("##PUPD-") !== 0) {
+            return;
+        }
+        const parts = line.split("\t");
+        switch (parts[0]) {
+        case "##PUPD-BEGIN":
+            root.pendingAurRefresh = [];
+            break;
+        case "##PUPD-AUR":
+            if (parts.length >= 4) {
+                root.pendingAurRefresh.push(root.aurRecord(parts));
+            }
+            break;
+        case "##PUPD-END":
+            root.sawAurEnd = true;
+            break;
+        default:
+            break;
+        }
+    }
+
+    function finishAurRefresh() {
+        root.consumeAurOutput("\n");
+        aurSource.disconnectSource(root.activeAurCommand);
+        aurTimeout.stop();
+        root.aurRefreshing = false;
+        // A helper that could not reach the AUR prints no END line, so a hiccup
+        // leaves the list on screen alone instead of emptying it.
+        if (root.sawAurEnd) {
+            root.applyAurAnswer(root.pendingAurRefresh);
+        }
+        root.pendingAurRefresh = [];
+        root.aurBuffer = "";
     }
 
     function checkForUpdates(localOnly) {
@@ -242,12 +329,7 @@ PlasmoidItem {
             break;
         case "##PUPD-AUR":
             if (parts.length >= 4) {
-                root.pendingAur.push({
-                    name: parts[1],
-                    oldVersion: parts[2],
-                    newVersion: parts[3],
-                    source: "aur"
-                });
+                root.pendingAur.push(root.aurRecord(parts));
             }
             break;
         case "##PUPD-ERR":
@@ -262,11 +344,11 @@ PlasmoidItem {
             root.sawEnd = true;
             root.repoUpdates = root.pendingUpdates;
             root.pendingUpdates = [];
-            // A local refresh reports the AUR lines it was told to keep, so an
-            // AUR package that was just built and installed here leaves the list
-            // at once; only a full check has something new to say about them.
-            root.aurUpdates = root.pendingAur;
+            // A local refresh never answers the AUR side, so its END must not
+            // touch the AUR lines: they stay until the AUR query that follows
+            // this check replaces them with its own answer.
             if (!root.checkLocalOnly) {
+                root.applyAurAnswer(root.pendingAur);
                 root.lastChecked = new Date();
             }
             root.pendingAur = [];
@@ -285,6 +367,12 @@ PlasmoidItem {
         } else {
             checkTimeout.stop();
             root.checking = false;
+        }
+        // The quick refresh is the first half of the fast tick; the AUR is asked
+        // right after it, so both lists follow the same two-second beat and the
+        // AUR lines only change when the AUR has answered.
+        if (localOnly) {
+            root.refreshAur();
         }
         if (!root.sawEnd) {
             if (localOnly) {
@@ -440,8 +528,7 @@ PlasmoidItem {
         switch (code) {
         case 0:
             // pacman installed the repository packages; an AUR package has to
-            // be built by hand, so it stays listed until a full check says
-            // otherwise.
+            // be built by hand, so it stays listed until that build is done.
             root.installMessage = root.aurCount > 0
                 ? i18n("System updates installed. AUR packages need to be built separately.")
                 : i18n("All updates installed.");
@@ -449,7 +536,6 @@ PlasmoidItem {
             // empty it and let the local query report whatever did not go in.
             root.repoUpdates = [];
             root.pendingUpdates = [];
-            root.pendingAur = [];
             // Whatever a check said before the upgrade no longer applies.
             root.checkFailed = false;
             root.checkError = "";
@@ -816,6 +902,17 @@ PlasmoidItem {
     }
 
     Plasma5Support.DataSource {
+        id: aurSource
+        engine: "executable"
+        onNewData: (sourceName, data) => {
+            root.consumeAurOutput(data && data["stdout"] !== undefined ? String(data["stdout"]) : "");
+            if (data && data["exit code"] !== undefined) {
+                root.finishAurRefresh();
+            }
+        }
+    }
+
+    Plasma5Support.DataSource {
         id: installerLauncher
         engine: "executable"
         onNewData: (sourceName, data) => {
@@ -877,8 +974,11 @@ PlasmoidItem {
     }
 
     // While the window is open the list has to follow reality: an upgrade can
-    // finish here or in a terminal, and a package can be installed elsewhere.
-    // The local query costs one pacman run, not a mirror sync.
+    // finish here or in a terminal, and a package can be installed elsewhere. The
+    // local query costs one pacman run, not a mirror sync, and the AUR is asked
+    // as soon as it finishes, because an AUR package is built and installed
+    // outside pacman and "Brave from the AUR" re-reads its package list on every
+    // run; both then show up here within a couple of seconds.
     Timer {
         interval: 2000
         repeat: true
@@ -900,6 +1000,26 @@ PlasmoidItem {
     onTrayOnlyChanged: {
         if (!root.hiddenCopy) {
             root.checkForUpdates();
+        }
+    }
+
+    // A refresh that never reports back would leave the fast poll switched off;
+    // the next tick picks it up again once this clears the stuck request.
+    Timer {
+        id: aurTimeout
+        interval: 30000
+        repeat: false
+        onTriggered: {
+            if (!root.aurRefreshing) {
+                return;
+            }
+            aurSource.disconnectSource(root.activeAurCommand);
+            root.aurRefreshing = false;
+            // A late completion must not apply a half-read answer over the list
+            // that is on screen.
+            root.sawAurEnd = false;
+            root.pendingAurRefresh = [];
+            root.aurBuffer = "";
         }
     }
 

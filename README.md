@@ -5,7 +5,7 @@ window and installs them, and can watch AUR packages, integrating with
 [Brave from the AUR](https://github.com/kimodelle/brave-aur-installer), which exists for the rare times you want a package from the AUR but refuse to install an AUR helper or enable the repository.
 
 ![Plasma 6](https://img.shields.io/badge/Plasma-6-blue)
-![Version](https://img.shields.io/badge/version-1.2.3-blue)
+![Version](https://img.shields.io/badge/version-1.2.4-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)
 
 ![The updates window](screenshots/updates-window.png)
@@ -16,11 +16,11 @@ window and installs them, and can watch AUR packages, integrating with
 
 ## Install
 
-Download `io.github.pacman.updates-1.2.3.plasmoid` from
+Download `io.github.pacman.updates-1.2.4.plasmoid` from
 [Releases](https://github.com/kimodelle/pacman-updates/releases/latest), then:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.3.plasmoid
+kpackagetool6 -t Plasma/Applet -i ~/Downloads/io.github.pacman.updates-1.2.4.plasmoid
 plasmashell --replace &
 ```
 
@@ -69,8 +69,9 @@ runs `pacman -Qu` against them, falling back to the installed ones. It never
 writes to the system database, adds nothing to `pacman.conf` and installs no
 helper. The AUR list is one request to `aur.archlinux.org/rpc/v5/info`.
 
-The open window runs `--local`, which queries the installed database and keeps
-the last full check's results until those packages are upgraded or removed.
+The open window runs `--local` every two seconds, which queries the installed
+database and keeps the last check's results until those packages are upgraded or
+removed, then `--aur-only` for the AUR side.
 
 ## Installing updates
 
@@ -86,7 +87,7 @@ install.sh                        install, remove, bundle
 contents/ui/                      panel logic, updates window, settings
 contents/bin/                     check, install, notify, tray mode, AUR
 translate/                        string extraction and German catalog
-tests/                            translation-guard regression test
+tests/                            regression tests
 screenshots/                      README images and their harness
 ```
 
@@ -99,6 +100,7 @@ screenshots/                      README images and their harness
 qmllint -I /usr/lib/qt6/qml contents/ui/*.qml contents/config/config.qml
 bash -n install.sh translate/build.sh screenshots/render-window.sh
 bash tests/test-translate-build.sh
+bash tests/test-local-refresh.sh
 ```
 
 `bash screenshots/render-window.sh` rebuilds `updates-window.png`; add

@@ -308,10 +308,12 @@ Window {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
+            // A layout skips a hidden item, so hiding this label when there is
+            // no message pulled the buttons to the left edge. Empty text draws
+            // nothing and still holds the free width, which keeps them right.
             PlasmaComponents3.Label {
                 Layout.fillWidth: true
                 text: win.checkFailed ? win.errorText : win.statusMessage
-                visible: text !== ""
                 color: win.checkFailed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                 opacity: win.checkFailed ? 1.0 : 0.7
                 font: Kirigami.Theme.smallFont

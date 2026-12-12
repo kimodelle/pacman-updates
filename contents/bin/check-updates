@@ -41,14 +41,16 @@
 # since the last `pacman -Sy` does not disappear from the window: it keeps its
 # place while it is still installed at the version the full check saw.
 #
-# --keep-aur does the same for an AUR line. The AUR needs a web request, which
-# only a full check makes, so a local refresh cannot ask it again; it is given
-# the AUR lines the full check reported instead and reprints each one while the
-# AUR version it knows is still newer than what is installed. Installing an AUR
-# package writes its version into the installed database, so an update done in
-# "Brave from the AUR" drops its line at the next refresh instead of lingering
-# until the next full check, while a build that is still behind keeps its place
-# with the version that is now installed.
+# A --local refresh answers the pacman side only. The AUR lines belong to the
+# AUR query, which the window asks separately with --aur-only right after this
+# one, so what it lists is always the AUR's own answer.
+#
+# --aur-only skips the pacman side and answers only the AUR question. The
+# updates window repeats it every couple of seconds while it is open, so a
+# package installed in "Brave from the AUR" -- or one just added to its list --
+# is reflected without waiting for the next full check. A request that fails
+# exits nonzero and prints no END line, which tells the caller to keep the list
+# it already has.
 
 set -u
 
@@ -70,22 +72,22 @@ readonly AUR_RPC_URL=${PACMAN_UPDATES_AUR_URL:-https://aur.archlinux.org/rpc/v5/
 readonly INSTALLER_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/brave-aur-installer/packages.json
 
 usage() {
-    printf 'usage: %s [--local] [--aur "package ..."] [--keep "name<TAB>installed<TAB>available"] [--keep-aur "name<TAB>installed<TAB>available"]\n' "${0##*/}" >&2
+    printf 'usage: %s [--local] [--aur-only] [--aur "package ..."] [--keep "name<TAB>installed<TAB>available"]\n' "${0##*/}" >&2
 }
 
 LOCAL_ONLY=0
+# Answer only the AUR question, for the window's fast refresh.
+AUR_ONLY=0
 # Space-separated package names the AUR is asked about; the applet passes its
 # watch list through --aur, and the default keeps a plain run useful.
 AUR_PACKAGES=brave-bin
 # Packages the last full check found, kept by a --local refresh as long as they
 # are still installed at the version that check reported.
 KEEP_ENTRIES=()
-# AUR lines from the last full check, reprinted by a --local refresh while the
-# package is still installed at the version that check reported.
-KEEP_AUR_ENTRIES=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --local) LOCAL_ONLY=1 ;;
+        --aur-only) AUR_ONLY=1 ;;
         --aur)
             if [ "$#" -lt 2 ]; then
                 usage
@@ -100,14 +102,6 @@ while [ $# -gt 0 ]; do
                 exit 2
             fi
             KEEP_ENTRIES+=("$2")
-            shift
-            ;;
-        --keep-aur)
-            if [ "$#" -lt 2 ]; then
-                usage
-                exit 2
-            fi
-            KEEP_AUR_ENTRIES+=("$2")
             shift
             ;;
         *)
@@ -231,20 +225,21 @@ installed_aur_packages() {
 # The AUR is a web service handing out PKGBUILDs, not a pacman repository, so
 # pacman never reports an AUR update. Its RPC interface knows the current
 # version of each package, which is all a check needs; curl is a dependency of
-# pacman and is always there. One request covers the whole watch list, and a
-# failure (offline, AUR down) simply means no AUR lines.
+# pacman and is always there. One request covers the whole watch list. A failed
+# request returns 1: a full check reads that as no AUR lines, while --aur-only
+# exits nonzero so the window keeps the rows it already shows.
 query_aur() {
     local names name json record available installed
     local -a args=()
-    command -v curl >/dev/null 2>&1 || return 0
-    command -v vercmp >/dev/null 2>&1 || return 0
+    command -v curl >/dev/null 2>&1 || return 1
+    command -v vercmp >/dev/null 2>&1 || return 1
     names=$(installed_aur_packages)
     [ -n "$names" ] || return 0
     # --data-urlencode with -G keeps a name with a + or @ in it intact.
     while IFS= read -r name; do
         args+=(--data-urlencode "arg[]=$name")
     done <<<"$names"
-    json=$(timeout "$AUR_TIMEOUT" curl -fsS -A 'pacman-updates' -G "${args[@]}" "$AUR_RPC_URL" 2>/dev/null) || return 0
+    json=$(timeout "$AUR_TIMEOUT" curl -fsS -A 'pacman-updates' -G "${args[@]}" "$AUR_RPC_URL" 2>/dev/null) || return 1
     # The reply holds one object per package; splitting them keeps every name
     # with its own version whatever order the keys come in. The newline matters:
     # read drops a last line that has none, which would skip one package.
@@ -262,7 +257,19 @@ query_aur() {
 }
 
 if ! command -v pacman >/dev/null 2>&1; then
+    # A refresh reports its failure by printing no END line.
+    [ "$AUR_ONLY" -eq 1 ] && exit 1
     fail "$(gettext "pacman is not available on this system.")"
+fi
+
+if [ "$AUR_ONLY" -eq 1 ]; then
+    aur=$(query_aur) || exit 1
+    emit_begin
+    if [ -n "$aur" ]; then
+        printf '%s\n' "$aur"
+    fi
+    emit_end "$(printf '%s' "$aur" | grep -c '^##PUPD-AUR')"
+    exit 0
 fi
 
 if [ "$LOCAL_ONLY" -eq 1 ]; then
@@ -329,40 +336,14 @@ if [ -n "$list" ]; then
     done <<<"$(printf '%s\n' "$list" | sort)"
 fi
 
-# A local refresh cannot ask the AUR, but it can read the installed versions
-# pacman just wrote: each AUR line the full check reported is reprinted while the
-# package still sits at that version, so an AUR package that was built and
-# installed in the meantime leaves the list at once.
-if [ "$LOCAL_ONLY" -eq 1 ] && [ "${#KEEP_AUR_ENTRIES[@]}" -gt 0 ]; then
-    kept_aur=""
-    for entry in "${KEEP_AUR_ENTRIES[@]}"; do
-        name=${entry%%$'\t'*}
-        rest=${entry#*$'\t'}
-        available=${rest#*$'\t'}
-        valid_aur_name "$name" || continue
-        [ -n "$available" ] || continue
-        current=$(pacman -Q "$name" 2>/dev/null | awk '{print $2}')
-        [ -n "$current" ] || continue
-        # Nothing is pending once what is installed has reached the version the
-        # AUR offered; a rebuild that is still older stays listed.
-        if command -v vercmp >/dev/null 2>&1; then
-            [ "$(vercmp "$available" "$current" 2>/dev/null)" -gt 0 ] 2>/dev/null || continue
-        else
-            [ "$available" != "$current" ] || continue
-        fi
-        kept_aur+="##PUPD-AUR"$'\t'"$name"$'\t'"$current"$'\t'"$available"$'\n'
-    done
-    if [ -n "$kept_aur" ]; then
-        printf '%s' "$kept_aur" | sort
-        count=$((count + $(printf '%s' "$kept_aur" | grep -c '^##PUPD-AUR')))
-    fi
-fi
-
-# Asking the AUR costs one web request, so only a full check does it: the
-# window's two-second refresh (--local) stays local and offline. The final
-# count covers every package line, so it matches the widget's own total.
+# Asking the AUR costs one web request, so a check makes it once: a full check
+# asks here, and the window's two-second tick follows its --local refresh with
+# --aur-only instead. The final count covers every package line, so it matches
+# the widget's own total.
 if [ "$LOCAL_ONLY" -eq 0 ]; then
-    aur=$(query_aur)
+    # A failed request leaves the AUR side empty for this check instead of
+    # turning the whole check into an error.
+    aur=$(query_aur) || aur=""
     if [ -n "$aur" ]; then
         printf '%s\n' "$aur"
         count=$((count + $(printf '%s\n' "$aur" | wc -l)))
